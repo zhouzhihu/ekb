@@ -29,6 +29,7 @@ from core.web.result import Result
 
 urlpatterns = [
     path("api/", include("users.urls")),
+    path("api/", include("setting.urls")),
 ]
 
 
