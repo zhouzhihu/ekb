@@ -6,10 +6,85 @@
     @date：2025/3/16 星期日 10:59 
     @desc: response响应对象封装
 """
+from typing import List
 from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
 from drf_yasg import openapi
 from rest_framework import status
+
+class Page(dict):
+    """
+    分页对象
+    """
+    def __init__(self, total: int, records: List, current_page: int, page_size: int, **kwargs):
+        super().__init__(**{'total': total, 'records': records, 'current': current_page, 'size': page_size})
+
+def get_page_request_params(other_request_params=None):
+    if other_request_params is None:
+        other_request_params = []
+    current_page = openapi.Parameter(name='current_page',
+                                     in_=openapi.IN_PATH,
+                                     type=openapi.TYPE_INTEGER,
+                                     required=True,
+                                     description=_('current page'))
+
+    page_size = openapi.Parameter(name='page_size',
+                                  in_=openapi.IN_PATH,
+                                  type=openapi.TYPE_INTEGER,
+                                  required=True,
+                                  description=_('page size'))
+    result = [current_page, page_size]
+    for other_request_param in other_request_params:
+        result.append(other_request_param)
+    return result
+
+
+def get_page_api_response(response_data_schema: openapi.Schema):
+    """
+        获取统一返回 响应Api
+    """
+    return openapi.Responses(responses={200: openapi.Response(description=_('response parameters'),
+                                                              schema=openapi.Schema(
+                                                                  type=openapi.TYPE_OBJECT,
+                                                                  properties={
+                                                                      'code': openapi.Schema(
+                                                                          type=openapi.TYPE_INTEGER,
+                                                                          title=_('response code'),
+                                                                          default=200,
+                                                                          description=_('success:200 fail:other')),
+                                                                      "message": openapi.Schema(
+                                                                          type=openapi.TYPE_STRING,
+                                                                          title=_('prompt'),
+                                                                          default=_('success'),
+                                                                          description=_('error prompt')),
+                                                                      "data": openapi.Schema(
+                                                                          type=openapi.TYPE_OBJECT,
+                                                                          properties={
+                                                                              'total': openapi.Schema(
+                                                                                  type=openapi.TYPE_INTEGER,
+                                                                                  title=_('total number of data'),
+                                                                                  default=1,
+                                                                                  description=_('total number of data')),
+                                                                              "records": openapi.Schema(
+                                                                                  type=openapi.TYPE_ARRAY,
+                                                                                  items=response_data_schema),
+                                                                              "current": openapi.Schema(
+                                                                                  type=openapi.TYPE_INTEGER,
+                                                                                  title=_('current page'),
+                                                                                  default=1,
+                                                                                  description=_('current page')),
+                                                                              "size": openapi.Schema(
+                                                                                  type=openapi.TYPE_INTEGER,
+                                                                                  title=_('page size'),
+                                                                                  default=10,
+                                                                                  description=_('page size'))
+
+                                                                          }
+                                                                      )
+
+                                                                  }
+                                                              ),
+                                                              )})
 
 class Result(JsonResponse):
     charset = 'utf-8'
@@ -68,6 +143,12 @@ def get_api_boolean_response():
     返回值为Boolean默认响应
     """
     return get_api_response(openapi.Schema(type=openapi.TYPE_BOOLEAN))
+
+def get_api_int_response():
+    """
+    返回值为Integer默认响应
+    """
+    return get_api_response(openapi.Schema(type=openapi.TYPE_INTEGER))
 
 def get_api_array_response(response_data_schema: openapi.Schema):
     """
