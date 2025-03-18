@@ -9,5 +9,10 @@
 from . import views
 from django.urls import path
 
+app_name = "team"
 urlpatterns = [
+    path('team/member', views.TeamMemberView.as_view(), name="team"),
+    path('team/member/_batch', views.TeamMemberView.Batch.as_view()),
+    path('team/member/<str:member_id>', views.TeamMemberView.Operate.as_view(), name='member'),
+    path('email_setting', views.SystemSettingView.Email.as_view(), name='email_setting'),
 ]
