@@ -14,7 +14,7 @@ from typing import List, Dict
 from django.db import transaction
 from django.db.models import QuerySet, Q
 from rest_framework import serializers
-from config.const import PROJECT_DIR
+from configs.const import PROJECT_DIR
 from core.auth.authentication_constants import Operate
 from core.db import db_util
 from core.exception.exceptions import EkbApiException

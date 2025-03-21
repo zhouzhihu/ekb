@@ -7,7 +7,7 @@
     @desc:
 """
 import os
-from config.const import PROJECT_DIR
+from configs.const import PROJECT_DIR
 
 LOG_DIR = os.path.join(PROJECT_DIR, "data", "logs")
 EKB_LOG_FILE = os.path.join(LOG_DIR, "ekb.log")

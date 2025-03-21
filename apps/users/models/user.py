@@ -11,7 +11,7 @@ import hashlib
 import uuid
 from django.db import models
 
-from config.const import PROJECT_DIR
+from configs.const import PROJECT_DIR
 from core.auth.authentication_constants import Permission, Group, Operate
 from core.db import db_util
 from core.utils import file_util
