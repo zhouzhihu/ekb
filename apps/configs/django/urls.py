@@ -23,8 +23,8 @@ from drf_yasg.views import get_schema_view
 from rest_framework import status, permissions
 from django.utils.translation import gettext_lazy as _
 
+from configs.django import settings
 from core.auth import AnonymousAuthentication
-from web import settings
 from core.web.result import Result
 
 urlpatterns = [

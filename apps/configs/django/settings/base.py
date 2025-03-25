@@ -80,7 +80,7 @@ MIDDLEWARE = [
 
 # root-urlconf
 # https://docs.djangoproject.com/en/5.1/ref/settings/#root-urlconf
-ROOT_URLCONF = "web.urls"
+ROOT_URLCONF = "configs.django.urls"
 
 # templates
 # https://docs.djangoproject.com/en/5.1/ref/settings/#templates
@@ -138,7 +138,7 @@ CACHES = {
 
 # static-root
 # https://docs.djangoproject.com/en/5.1/ref/settings/#static-root
-STATIC_ROOT = os.path.join(BASE_DIR.parent, 'static')
+STATIC_ROOT = os.path.join(BASE_DIR.parent, '../../../static')
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
@@ -205,7 +205,7 @@ LANGUAGES = [
 # 翻译文件路径
 # https://docs.djangoproject.com/en/5.1/ref/settings/#locale-paths
 LOCALE_PATHS = [
-    os.path.join(BASE_DIR.parent, 'locales')
+    os.path.join(BASE_DIR.parent, '../../../locales')
 ]
 
 # Default primary key field type
