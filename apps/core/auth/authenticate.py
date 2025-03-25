@@ -6,24 +6,21 @@
     @date：2025/3/16 星期日 21:00 
     @desc: 认证类
 """
-import logging
 import traceback
 from django.core import signing
-from django.conf import settings
 from rest_framework.authentication import TokenAuthentication
 from django.utils.translation import gettext_lazy as _
 
+from configs import ekb_config
 from core.utils.instance_util import new_instance_by_class_path
 from core.exception.exceptions import EkbAuthenticationFailed, \
     EkbEmbedIdentityFailed, EkbChatNumOutOfBoundsFailed, EkbApiException
-
-ekb = logging.getLogger("ekb")
 
 class AnonymousAuthentication(TokenAuthentication):
     def authenticate(self, request):
         return None, None
 
-handles = [new_instance_by_class_path(class_path) for class_path in settings.AUTH_HANDLES]
+handles = [new_instance_by_class_path(class_path) for class_path in ekb_config.AUTH_HANDLES]
 
 class TokenDetails:
     token_details = None

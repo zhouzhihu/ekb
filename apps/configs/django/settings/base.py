@@ -230,7 +230,3 @@ SWAGGER_SETTINGS = {
         }
     }
 }
-
-JWT_AUTH = {
-    'JWT_EXPIRATION_DELTA': datetime.timedelta(seconds=60 * 60 * 2)  # <-- 设置token有效时间
-}

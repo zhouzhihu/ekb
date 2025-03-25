@@ -10,12 +10,12 @@ from django.core import cache
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
+from configs import ekb_config
 from core.auth.authentication_constants import RoleConstants, get_permission_list_by_role, Auth
 from core.auth.authentication_type import AuthenticationType
 from core.auth.handle.auth_base_handle import AuthBaseHandler
 from core.exception.exceptions import EkbAuthenticationFailed
 from users.models.user import User
-from web.settings import JWT_AUTH
 
 token_cache = cache.caches['token_cache']
 
@@ -33,7 +33,7 @@ class UserToken(AuthBaseHandler):
         auth_details = get_token_details()
         user = QuerySet(User).get(id=auth_details['id'])
         # 续期
-        token_cache.touch(token, timeout=JWT_AUTH['JWT_EXPIRATION_DELTA'].total_seconds())
+        token_cache.touch(token, timeout=ekb_config.JWT_EXPIRATION_DELTA.total_seconds())
         rule = RoleConstants[user.role]
         permission_list = get_permission_list_by_role(RoleConstants[user.role])
         # 获取用户的应用和知识库的权限

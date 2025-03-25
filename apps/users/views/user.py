@@ -14,20 +14,19 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView, Request
 from rest_framework.decorators import action, permission_classes
+
+from configs import ekb_config
 from core.auth import TokenAuth
 from core.auth.authentication import has_permissions
 from core.auth.authentication_constants import PermissionConstants, ViewPermission, RoleConstants, CompareConstants
 from core.web import result
 from core.web.result import get_api_response, get_api_boolean_response
+from events.user_event import user_login, user_logout
 from users.serializers.user_open_api_serializers import LoginOpenApiSerializer, \
     RegisterOpenApiSerializer, ResetPasswordOpenApiSerializer, UserProfileOpenApiSerializer, UserOpenApiSerializer, \
     UserInstanceOpenApiSerializer, UserManageOpenApiSerializer
 from users.serializers.user_serializers import LoginSerializer, RegisterSerializer, ResetPasswordSerializer, \
     UserProfileSerializer, UserLanguageSerializer, UserSerializer, UserManageSerializer
-from web.settings import JWT_AUTH
-
-logger = logging.getLogger("ekb")
-logger_error = logging.getLogger("ekb_error")
 
 token_cache = cache.caches['token_cache']
 
@@ -190,7 +189,8 @@ class LoginView(APIView):
         login_result = LoginSerializer(data=request.data)
         user = login_result.is_valid(raise_exception=True)
         token = login_result.get_user_token()
-        token_cache.set(token, user, timeout=JWT_AUTH['JWT_EXPIRATION_DELTA'])
+        token_cache.set(token, user, timeout=ekb_config.JWT_EXPIRATION_DELTA)
+        user_login.send(token)
         return result.success(token)
 
 class LogoutView(APIView):
@@ -204,6 +204,7 @@ class LogoutView(APIView):
                          tags=[_("User")])
     def post(self, request):
         token_cache.delete(request.META.get('HTTP_AUTHORIZATION'))
+        user_logout.send(request.META.get('HTTP_AUTHORIZATION'))
         return result.success(True)
 
 class ResetCurrentUserPasswordView(APIView):

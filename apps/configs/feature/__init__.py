@@ -6,6 +6,7 @@
     @date：2025/3/22 星期六 15:16 
     @desc:
 """
+import datetime
 from typing import Optional
 from pydantic import PositiveInt, Field
 from pydantic_settings import BaseSettings
@@ -105,7 +106,22 @@ class MailConfig(BaseSettings):
         default=False,
     )
 
+class AuthConfig(BaseSettings):
+    AUTH_HANDLES: Optional[list[str]] = Field(
+        description="List of authentication handles",
+        default=[
+            'core.auth.handle.impl.user_token.UserToken',
+            'core.auth.handle.impl.public_access_token.PublicAccessToken',
+            'core.auth.handle.impl.application_key.ApplicationKey'
+        ],
+    )
+    JWT_EXPIRATION_DELTA: Optional[datetime.timedelta] = Field(
+        description="JWT expiration delta",
+        default=datetime.timedelta(seconds=60 * 60 * 2),
+    )
+
 class FeatureConfig(
+    AuthConfig,
     CacheConfig,
     CeleryBeatConfig,
     LoggingConfig,
