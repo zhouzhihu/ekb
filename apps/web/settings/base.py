@@ -12,7 +12,8 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 import datetime
 import os
 from pathlib import Path
-from configs.const import CONFIG, PROJECT_DIR
+
+from configs import ekb_config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,7 +26,7 @@ SECRET_KEY = 'django-insecure-ll)-j((ci#2u$fz3qpf5jxsp6@tsvc_4&&1b^n@=cf@93&7v)@
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # https://docs.djangoproject.com/en/5.1/ref/settings/#debug
-DEBUG = CONFIG.get_debug()
+DEBUG = ekb_config.DEBUG
 
 # allowed-hosts
 # https://docs.djangoproject.com/en/5.1/ref/settings/#allowed-hosts
@@ -34,7 +35,18 @@ ALLOWED_HOSTS = ['*']
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 DATABASES = {
-    'default': CONFIG.get_db_setting()
+    'default': {
+        "NAME": ekb_config.DB_DATABASE,
+        "HOST": ekb_config.DB_HOST,
+        "PORT": ekb_config.DB_PORT,
+        "USER": ekb_config.DB_USERNAME,
+        "PASSWORD": ekb_config.DB_PASSWORD,
+        "ENGINE": ekb_config.DB_ENGINE,
+        "POOL_OPTIONS": {
+            "POOL_SIZE": ekb_config.SQLALCHEMY_POOL_SIZE,
+            "MAX_OVERFLOW": ekb_config.SQLALCHEMY_MAX_OVERFLOW
+        }
+    }
 }
 
 # secure-proxy-ssl-header
@@ -94,35 +106,35 @@ CACHES = {
     "default": {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': 'unique-snowflake',
-        'TIMEOUT': 60 * 30,
+        'TIMEOUT': ekb_config.CACHE_TIMEOUT,
         'OPTIONS': {
             'MAX_ENTRIES': 150,
             'CULL_FREQUENCY': 5,
         }
     },
     'default_file': {
-        'BACKEND': 'core.web.cache.FileCache',
-        'LOCATION': os.path.join(PROJECT_DIR, 'data', 'cache', "default_file_cache")
+        'BACKEND': ekb_config.CACHE_BACKEND,
+        'LOCATION': os.path.join(ekb_config.CACHE_DIR, "default_file_cache")
     },
     'chat_cache': {
-        'BACKEND': 'core.web.cache.FileCache',
-        'LOCATION': os.path.join(PROJECT_DIR, 'data', 'cache', "chat_cache")
+        'BACKEND': ekb_config.CACHE_BACKEND,
+        'LOCATION': os.path.join(ekb_config.CACHE_DIR, "chat_cache")
     },
     # 存储用户信息
     'user_cache': {
-        'BACKEND': 'core.web.cache.FileCache',
-        'LOCATION': os.path.join(PROJECT_DIR, 'data', 'cache', "user_cache")
+        'BACKEND': ekb_config.CACHE_BACKEND,
+        'LOCATION': os.path.join(ekb_config.CACHE_DIR, "user_cache")
     },
     # 存储用户Token
     "token_cache": {
-        'BACKEND': 'core.web.cache.FileCache',
-        'LOCATION': os.path.join(PROJECT_DIR, 'data', 'cache', "token_cache")
+        'BACKEND': ekb_config.CACHE_BACKEND,
+        'LOCATION': os.path.join(ekb_config.CACHE_DIR, "token_cache")
     }
 }
 
 # staticfiles-dirs
 # https://docs.djangoproject.com/en/5.1/ref/settings/#staticfiles-dirs
-STATICFILES_DIRS = [(os.path.join(PROJECT_DIR, 'ui', 'dist'))]
+# STATICFILES_DIRS = [(os.path.join(PROJECT_DIR, 'ui', 'dist'))]
 
 # static-root
 # https://docs.djangoproject.com/en/5.1/ref/settings/#static-root
@@ -132,27 +144,24 @@ STATIC_ROOT = os.path.join(BASE_DIR.parent, 'static')
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 STATIC_URL = "static/"
 
-# wsgi-application
-# https://docs.djangoproject.com/en/5.1/ref/settings/#wsgi-application
-WSGI_APPLICATION = "web.wsgi.application"
-
 # Email
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email
-EMAIL_ADDRESS = CONFIG.get('EMAIL_ADDRESS')
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-backend
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-use-tls
-EMAIL_USE_TLS = CONFIG.get('EMAIL_USE_TLS')  # 是否使用TLS安全传输协议(用于在两个通信应用程序之间提供保密性和数据完整性。)
+EMAIL_USE_TLS = ekb_config.SMTP_USE_TLS
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-use-ssl
-EMAIL_USE_SSL = CONFIG.get('EMAIL_USE_SSL')  # 是否使用SSL加密，qq企业邮箱要求使用
+EMAIL_USE_SSL = ekb_config.SMTP_USE_SSL
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-host
-EMAIL_HOST = CONFIG.get('EMAIL_HOST')  # 发送邮件的邮箱 的 SMTP服务器，这里用了163邮箱
+EMAIL_HOST = ekb_config.SMTP_SERVER
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-port
-EMAIL_PORT = CONFIG.get('EMAIL_PORT')  # 发件箱的SMTP服务器端口
+EMAIL_PORT = ekb_config.SMTP_PORT
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-host-user
-EMAIL_HOST_USER = CONFIG.get('EMAIL_HOST_USER')  # 发送邮件的邮箱地址
+EMAIL_HOST_USER = ekb_config.SMTP_USERNAME
 # https://docs.djangoproject.com/en/5.1/ref/settings/#email-host-password
-EMAIL_HOST_PASSWORD = CONFIG.get('EMAIL_HOST_PASSWORD')  # 发送邮件的邮箱密码(这里使用的是授权码)
+EMAIL_HOST_PASSWORD = ekb_config.SMTP_PASSWORD
+# https://docs.djangoproject.com/en/4.2/ref/settings/#default-from-email
+DEFAULT_FROM_EMAIL = ekb_config.MAIL_DEFAULT_SEND_FROM
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -172,7 +181,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # https://docs.djangoproject.com/en/5.1/ref/settings/#std-setting-TIME_ZONE
-TIME_ZONE = CONFIG.get_time_zone()
+TIME_ZONE = ekb_config.TIME_ZONE
 # 启用国际化
 # https://docs.djangoproject.com/en/5.1/ref/settings/#use-i18n
 USE_I18N = True
@@ -185,7 +194,7 @@ USE_TZ = True
 # Internationalization
 # 默认语言
 # https://docs.djangoproject.com/en/5.1/ref/settings/#language-code
-LANGUAGE_CODE = CONFIG.get("LANGUAGE_CODE")
+LANGUAGE_CODE = ekb_config.LANGUAGE_CODE
 # 支持的语言
 # https://docs.djangoproject.com/en/5.1/ref/settings/#languages
 LANGUAGES = [

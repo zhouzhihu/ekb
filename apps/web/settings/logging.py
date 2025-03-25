@@ -7,14 +7,14 @@
     @desc:
 """
 import os
-from configs.const import PROJECT_DIR
 
-LOG_DIR = os.path.join(PROJECT_DIR, "data", "logs")
-EKB_LOG_FILE = os.path.join(LOG_DIR, "ekb.log")
-DRF_EXCEPTION_LOG_FILE = os.path.join(LOG_DIR, "drf_exception.log")
-UNEXPECTED_EXCEPTION_LOG_FILE = os.path.join(LOG_DIR, "unexpected_exception.log")
-LOG_LEVEL = "DEBUG"
+from configs import ekb_config
 
+os.makedirs(ekb_config.LOG_DIR, exist_ok=True)
+EKB_LOG_FILE = os.path.join(ekb_config.LOG_DIR, "ekb.log")
+DRF_EXCEPTION_LOG_FILE = os.path.join(ekb_config.LOG_DIR, "drf_exception.log")
+UNEXPECTED_EXCEPTION_LOG_FILE = os.path.join(ekb_config.LOG_DIR, "unexpected_exception.log")
+LOG_LEVEL = ekb_config.LOG_LEVEL
 # logging
 # https://docs.djangoproject.com/en/5.1/ref/settings/#logging
 LOGGING = {
@@ -22,14 +22,14 @@ LOGGING = {
     'disable_existing_loggers': False,
     'formatters': {
         'verbose': {
-            'format': '%(levelname)s %(asctime)s %(module)s %(process)d %(thread)d %(message)s'
+            'format': ekb_config.LOG_FORMAT
         },
         'main': {
-            'datefmt': '%Y-%m-%d %H:%M:%S',
+            'datefmt': ekb_config.LOG_DATEFORMAT,
             'format': '%(asctime)s [%(module)s %(levelname)s] %(message)s',
         },
         'exception': {
-            'datefmt': '%Y-%m-%d %H:%M:%S',
+            'datefmt': ekb_config.LOG_DATEFORMAT,
             'format': '\n%(asctime)s [%(levelname)s] %(message)s',
         },
         'simple': {
@@ -56,8 +56,8 @@ LOGGING = {
             'encoding': 'utf8',
             'level': 'DEBUG',
             'class': 'logging.handlers.RotatingFileHandler',
-            'maxBytes': 1024 * 1024 * 100,
-            'backupCount': 7,
+            'maxBytes': 1024 * 1024 * ekb_config.LOG_FILE_MAX_SIZE,
+            'backupCount': ekb_config.LOG_FILE_BACKUP_COUNT,
             'formatter': 'main',
             'filename': EKB_LOG_FILE,
         },
@@ -66,8 +66,8 @@ LOGGING = {
             'level': 'DEBUG',
             'class': 'logging.handlers.RotatingFileHandler',
             'formatter': 'exception',
-            'maxBytes': 1024 * 1024 * 100,
-            'backupCount': 7,
+            'maxBytes': 1024 * 1024 * ekb_config.LOG_FILE_MAX_SIZE,
+            'backupCount': ekb_config.LOG_FILE_BACKUP_COUNT,
             'filename': DRF_EXCEPTION_LOG_FILE,
         },
         'unexpected_exception': {
@@ -75,8 +75,8 @@ LOGGING = {
             'level': 'DEBUG',
             'class': 'logging.handlers.RotatingFileHandler',
             'formatter': 'exception',
-            'maxBytes': 1024 * 1024 * 100,
-            'backupCount': 7,
+            'maxBytes': 1024 * 1024 * ekb_config.LOG_FILE_MAX_SIZE,
+            'backupCount': ekb_config.LOG_FILE_BACKUP_COUNT,
             'filename': UNEXPECTED_EXCEPTION_LOG_FILE,
         },
         'syslog': {
@@ -111,6 +111,11 @@ LOGGING = {
             'level': LOG_LEVEL,
             'propagate': False,
         },
+        'core': {
+            'handlers': ['console', 'file', 'unexpected_exception'],
+            'level': LOG_LEVEL,
+            'propagate': False,
+        },
         'ekb_error': {
             'handlers': ['console', 'unexpected_exception'],
             'level': LOG_LEVEL,
@@ -123,7 +128,4 @@ LOGGING = {
         },
     }
 }
-
-if not os.path.isdir(LOG_DIR):
-    os.makedirs(LOG_DIR, mode=0o755)
 
