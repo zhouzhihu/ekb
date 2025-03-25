@@ -13,7 +13,7 @@ from django.core.handlers.wsgi import WSGIHandler
 
 class EkbApp(WSGIHandler):
     def __init__(self):
-        os.environ.setdefault("DJANGO_SETTINGS_MODULE", "web.settings")
+        os.environ.setdefault("DJANGO_SETTINGS_MODULE", "configs.django.settings")
         django.setup()
         super().__init__()
 
