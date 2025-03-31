@@ -27,11 +27,11 @@ celery = init_app()
 
 def initialize_extensions():
     from extensions import (
-        # ext_celery,
+        ext_provider,
         ext_import_modules,
     )
     extensions = [
-        # ext_celery,
+        ext_provider,
         ext_import_modules,
     ]
 

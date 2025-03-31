@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""
+    @project: ekb
+    @Author：13560107927
+    @file： model_manager.py
+    @date：2025/3/27 星期四 8:49 
+    @desc:
+"""
+
+from abc import ABC, abstractmethod
+from typing import Dict, Type, Any
+
+from core.models_provider.entities.model_entities import ModelType
+
+
+class ModelInstance(ABC):
+    """
+    Super Model Instance
+    """
+    @staticmethod
+    def is_cache_model() -> bool:
+        """
+        is cache model
+        :return:
+        """
+        return False
+
+    @staticmethod
+    @abstractmethod
+    def create(model_name, model_credential: Dict[str, Any], **kwargs):
+        raise NotImplementedError("subclass must implement the create method")
+
+class ModelInstanceFactory:
+    """
+    Provider factory
+    """
+    _registry: Dict[str, Dict[str, Type[ModelInstance]]] = {}
+
+    @classmethod
+    def register_model_instance(cls, provider: str, model_type: ModelType, model_instance_class: Type[ModelInstance]):
+        model_type_name = model_type.name
+        if not issubclass(model_instance_class, ModelInstance):
+            raise TypeError(f"{model_instance_class.__name__} must inherit ModelInstance")
+        if not hasattr(model_instance_class, 'create'):
+            raise AttributeError(f"{model_instance_class.__name__} lack of generate method")
+        if provider not in cls._registry:
+            cls._registry[provider] = {}
+        cls._registry[provider][model_type_name] = model_instance_class
+
+    @classmethod
+    def get_model_instance(cls, provider: str, model_type: str) -> Type[ModelInstance]:
+        if provider not in cls._registry:
+            raise ValueError(f"{provider} must be registered")
+        models = cls._registry[provider]
+        if model_type not in models:
+            raise ValueError(f"{provider} does not have {model_type} model")
+        model_cls = (
+            cls._registry
+            .get(provider, {})
+            .get(model_type)
+        )
+        if not model_cls:
+            raise ValueError("can not create {model_type} model")
+        return model_cls
