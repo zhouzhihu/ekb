@@ -8,3 +8,5 @@
 """
 from .team import *
 from .system_setting import *
+from .provider import *
+from .model import *
