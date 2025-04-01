@@ -6,10 +6,10 @@
     @date：2025/3/27 星期四 8:49 
     @desc:
 """
-
 from abc import ABC, abstractmethod
 from typing import Dict, Type, Any
 
+from core.cache.mem_cache import MemCache
 from core.models_provider.entities.model_entities import ModelType
 
 
@@ -62,3 +62,40 @@ class ModelInstanceFactory:
         if not model_cls:
             raise ValueError("can not create {model_type} model")
         return model_cls
+
+
+import time
+import threading
+
+lock = threading.Lock()
+class ModelManage:
+    cache = MemCache('model', {})
+    up_clear_time = time.time()
+
+    @staticmethod
+    def get_model(_id, get_model):
+        # 获取锁
+        lock.acquire()
+        try:
+            model_instance = ModelManage.cache.get(_id)
+            if model_instance is None or not model_instance.is_cache_model():
+                model_instance = get_model(_id)
+                ModelManage.cache.set(_id, model_instance, timeout=60 * 30)
+                return model_instance
+            # 续期
+            ModelManage.cache.touch(_id, timeout=60 * 30)
+            ModelManage.clear_timeout_cache()
+            return model_instance
+        finally:
+            # 释放锁
+            lock.release()
+
+    @staticmethod
+    def clear_timeout_cache():
+        if time.time() - ModelManage.up_clear_time > 60:
+            ModelManage.cache.clear_timeout_data()
+
+    @staticmethod
+    def delete_key(_id):
+        if ModelManage.cache.has_key(_id):
+            ModelManage.cache.delete(_id)
