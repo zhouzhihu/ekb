@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "drf_yasg",
     'users.apps.UsersConfig',
     'setting.apps.SettingConfig',
+    "dataset.apps.DatasetConfig",
 ]
 
 # middleware
