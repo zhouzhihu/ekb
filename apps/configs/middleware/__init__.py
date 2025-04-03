@@ -7,13 +7,40 @@
     @desc:
 """
 import os
-from typing import Any, Optional
+from typing import Any, Optional, Literal
 from urllib.parse import quote_plus
 
 from pydantic import Field, NonNegativeInt, PositiveInt, computed_field, PositiveFloat
 from pydantic_settings import BaseSettings
 from .cache.redis_config import RedisConfig
+from .storage.opendal_storage_config import OpenDALStorageConfig
 
+class StorageConfig(BaseSettings):
+    STORAGE_TYPE: Literal[
+        "opendal",
+        "s3",
+        "aliyun-oss",
+        "azure-blob",
+        "baidu-obs",
+        "google-storage",
+        "huawei-obs",
+        "oci-storage",
+        "tencent-cos",
+        "volcengine-tos",
+        "supabase",
+        "local",
+    ] = Field(
+        description="Type of storage to use."
+        " Options: 'opendal', '(deprecated) local', 's3', 'aliyun-oss', 'azure-blob', 'baidu-obs', 'google-storage', "
+        "'huawei-obs', 'oci-storage', 'tencent-cos', 'volcengine-tos', 'supabase'. Default is 'opendal'.",
+        default="opendal",
+    )
+
+    STORAGE_LOCAL_PATH: str = Field(
+        description="Path for local storage when STORAGE_TYPE is set to 'local'.",
+        default="/opt/ekb/storage",
+        deprecated=True,
+    )
 
 class DatabaseConfig(BaseSettings):
     DB_HOST: str = Field(
@@ -148,6 +175,9 @@ class CeleryConfig(BaseSettings):
 class MiddlewareConfig(
     CeleryConfig,
     DatabaseConfig,
+    # configs of storage and storage providers
+    StorageConfig,
+    OpenDALStorageConfig,
     RedisConfig,
 ):
     pass
