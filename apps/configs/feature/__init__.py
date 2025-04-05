@@ -240,6 +240,20 @@ class HttpConfig(BaseSettings):
         " when the app is behind a single trusted reverse proxy.",
         default=False,
     )
+class IndexingConfig(BaseSettings):
+    """
+    Configuration for indexing operations
+    """
+
+    INDEXING_MAX_SEGMENTATION_TOKENS_LENGTH: PositiveInt = Field(
+        description="Maximum token length for text segmentation during indexing",
+        default=4000,
+    )
+
+    CHILD_CHUNKS_PREVIEW_NUMBER: PositiveInt = Field(
+        description="Maximum number of child chunks to preview",
+        default=50,
+    )
 
 class AuthConfig(BaseSettings):
     AUTH_HANDLES: Optional[list[str]] = Field(
@@ -260,6 +274,7 @@ class FeatureConfig(
     CacheConfig,
     CeleryBeatConfig,
     HttpConfig,
+    IndexingConfig,
     LoggingConfig,
     MailConfig,
     RagEtlConfig,
