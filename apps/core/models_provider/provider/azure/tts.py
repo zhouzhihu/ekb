@@ -10,11 +10,11 @@ from typing import Dict, Any
 from openai import AzureOpenAI
 
 from core.models_provider.__base.base_tts import BaseTextToSpeech
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 from core.models_provider.util.text_util import remove_empty_lines
 
 
-class AzureOpenAITextToSpeechModel(ModelInstance, BaseTextToSpeech):
+class AzureOpenAITextToSpeechModel(EkbModel, BaseTextToSpeech):
     api_base: str
     api_key: str
     api_version: str

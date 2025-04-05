@@ -10,10 +10,10 @@ from typing import Dict, Any
 
 from langchain_openai import AzureOpenAIEmbeddings
 
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class AzureOpenAIEmbeddingModel(ModelInstance, AzureOpenAIEmbeddings):
+class AzureOpenAIEmbeddingModel(EkbModel, AzureOpenAIEmbeddings):
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
         return AzureOpenAIEmbeddingModel(

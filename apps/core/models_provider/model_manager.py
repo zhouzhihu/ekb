@@ -13,7 +13,7 @@ from core.cache.mem_cache import MemCache
 from core.models_provider.entities.model_entities import ModelType
 
 
-class ModelInstance(ABC):
+class EkbModel(ABC):
     """
     Super Model Instance
     """
@@ -30,16 +30,16 @@ class ModelInstance(ABC):
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
         raise NotImplementedError("subclass must implement the create method")
 
-class ModelInstanceFactory:
+class ModelFactory:
     """
     Provider factory
     """
-    _registry: Dict[str, Dict[str, Type[ModelInstance]]] = {}
+    _registry: Dict[str, Dict[str, Type[EkbModel]]] = {}
 
     @classmethod
-    def register_model_instance(cls, provider: str, model_type: ModelType, model_instance_class: Type[ModelInstance]):
+    def register_model(cls, provider: str, model_type: ModelType, model_instance_class: Type[EkbModel]):
         model_type_name = model_type.name
-        if not issubclass(model_instance_class, ModelInstance):
+        if not issubclass(model_instance_class, EkbModel):
             raise TypeError(f"{model_instance_class.__name__} must inherit ModelInstance")
         if not hasattr(model_instance_class, 'create'):
             raise AttributeError(f"{model_instance_class.__name__} lack of generate method")
@@ -48,7 +48,7 @@ class ModelInstanceFactory:
         cls._registry[provider][model_type_name] = model_instance_class
 
     @classmethod
-    def get_model_instance(cls, provider: str, model_type: str) -> Type[ModelInstance]:
+    def get_model(cls, provider: str, model_type: str) -> Type[EkbModel]:
         if provider not in cls._registry:
             raise ValueError(f"{provider} must be registered")
         models = cls._registry[provider]

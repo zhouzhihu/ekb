@@ -9,10 +9,10 @@
 from typing import Dict, Any
 
 from core.models_provider.__base.base_tti import BaseTextToImage
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class XinferenceTextToImageModel(ModelInstance, BaseTextToImage):
+class XinferenceTextToImageModel(EkbModel, BaseTextToImage):
     api_base: str
     api_key: str
     model: str

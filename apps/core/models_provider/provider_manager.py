@@ -12,7 +12,7 @@ from typing import Dict, Any, List, cast
 from core.models_provider.entities.model_entities import ModelType
 from core.models_provider.entities.provider_entities import Provider
 from core.models_provider.entities.schema_entities import BaseField
-from core.models_provider.model_manager import ModelInstanceFactory
+from core.models_provider.model_manager import ModelFactory
 from extensions import ext_provider
 from setting.models.model import Model
 
@@ -42,7 +42,7 @@ def get_provider_credential(provider:str) -> List[Dict[str, Any]]:
         return []
     return [field.model_dump() for field in provider_entities.provider_credential_schema]
 
-def get_model(model: Model, **kwargs):
+def get_model_instance_by_model(model: Model, **kwargs):
     """
     根据模型数据库对象获取模型实例
     :param model: 模型ORM
@@ -61,10 +61,10 @@ def get_model_instance(provider: str, model_type: str, model_name: str, credenti
     :param kwargs: 扩展参数
     :return: 模型实例
     """
-    model_instance = ModelInstanceFactory.get_model_instance(provider, model_type)
-    if not model_instance:
+    model = ModelFactory.get_model(provider, model_type)
+    if not model:
         raise ValueError(f"{provider} must be registered")
-    return model_instance.create(model_name, credential, **kwargs)
+    return model.create(model_name, credential, **kwargs)
 
 def get_model_list(provider: str, model_type: str) -> List[Dict[str, Any]]:
     """

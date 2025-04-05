@@ -10,10 +10,10 @@ from typing import Dict, Any
 
 from langchain_openai import AzureChatOpenAI
 
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class AzureOpenAIImage(ModelInstance, AzureChatOpenAI):
+class AzureOpenAIImage(EkbModel, AzureChatOpenAI):
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
         return AzureOpenAIImage(

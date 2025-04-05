@@ -12,10 +12,10 @@ from typing import Dict, Any
 from openai import AzureOpenAI
 
 from core.models_provider.__base.base_stt import BaseSpeechToText
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class AzureOpenAISpeechToTextModel(ModelInstance, BaseSpeechToText):
+class AzureOpenAISpeechToTextModel(EkbModel, BaseSpeechToText):
     api_base: str
     api_key: str
     api_version: str

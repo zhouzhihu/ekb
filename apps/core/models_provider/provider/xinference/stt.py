@@ -11,10 +11,10 @@ from typing import Dict, Any
 from openai import OpenAI
 
 from core.models_provider.__base.base_stt import BaseSpeechToText
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class XInferenceSpeechToTextModel(ModelInstance, BaseSpeechToText):
+class XInferenceSpeechToTextModel(EkbModel, BaseSpeechToText):
     api_base: str
     api_key: str
     model: str

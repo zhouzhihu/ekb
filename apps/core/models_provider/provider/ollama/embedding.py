@@ -9,10 +9,10 @@
 from typing import Dict, Any, List
 from langchain_community.embeddings import OllamaEmbeddings
 
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class OllamaEmbeddingModel(ModelInstance, OllamaEmbeddings):
+class OllamaEmbeddingModel(EkbModel, OllamaEmbeddings):
 
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):

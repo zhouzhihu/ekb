@@ -9,11 +9,11 @@
 from typing import Dict, Any
 from langchain_ollama.chat_models import ChatOllama
 
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 from core.models_provider.util.url_util import get_base_url
 
 
-class OllamaChatModel(ModelInstance, ChatOllama):
+class OllamaChatModel(EkbModel, ChatOllama):
 
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):

@@ -8,7 +8,7 @@
 """
 from core.models_provider.entities.model_entities import ModelType
 from core.models_provider.entities.provider_entities import Provider
-from core.models_provider.model_manager import ModelInstanceFactory
+from core.models_provider.model_manager import ModelFactory
 from core.models_provider.provider.azure.config import init_azure_openai
 from core.models_provider.provider.azure.embedding import AzureOpenAIEmbeddingModel
 from core.models_provider.provider.azure.image import AzureOpenAIImage
@@ -40,27 +40,27 @@ class ProviderConfiguration:
         # azure_openai_provider
         azure_openai_provider = init_azure_openai()
         self.provider_map[azure_openai_provider.provider] = azure_openai_provider
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.LLM, AzureChatModel)
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.EMBEDDING, AzureOpenAIEmbeddingModel)
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.IMAGE, AzureOpenAIImage)
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.STT, AzureOpenAISpeechToTextModel)
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.TTI, AzureOpenAITextToImageModel)
-        ModelInstanceFactory.register_model_instance(azure_openai_provider.provider, ModelType.TTS, AzureOpenAITextToSpeechModel)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.LLM, AzureChatModel)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.EMBEDDING, AzureOpenAIEmbeddingModel)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.IMAGE, AzureOpenAIImage)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.STT, AzureOpenAISpeechToTextModel)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.TTI, AzureOpenAITextToImageModel)
+        ModelFactory.register_model(azure_openai_provider.provider, ModelType.TTS, AzureOpenAITextToSpeechModel)
 
         # ollama_openai_provider
         ollama_openai_provider = init_ollama_openai()
         self.provider_map[ollama_openai_provider.provider] = ollama_openai_provider
-        ModelInstanceFactory.register_model_instance(ollama_openai_provider.provider, ModelType.LLM, OllamaChatModel)
-        ModelInstanceFactory.register_model_instance(ollama_openai_provider.provider, ModelType.EMBEDDING, OllamaEmbeddingModel)
-        ModelInstanceFactory.register_model_instance(ollama_openai_provider.provider, ModelType.IMAGE, OllamaImageModel)
-        ModelInstanceFactory.register_model_instance(ollama_openai_provider.provider, ModelType.RERANKER, OllamaRerankerModel)
+        ModelFactory.register_model(ollama_openai_provider.provider, ModelType.LLM, OllamaChatModel)
+        ModelFactory.register_model(ollama_openai_provider.provider, ModelType.EMBEDDING, OllamaEmbeddingModel)
+        ModelFactory.register_model(ollama_openai_provider.provider, ModelType.IMAGE, OllamaImageModel)
+        ModelFactory.register_model(ollama_openai_provider.provider, ModelType.RERANKER, OllamaRerankerModel)
 
         # xinference_openai_provider
         xinference_openai_provider = init_xinference_openai()
         self.provider_map[xinference_openai_provider.provider] = xinference_openai_provider
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.LLM, XinferenceChatModel)
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.EMBEDDING, XinferenceEmbeddingModel)
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.IMAGE, XinferenceImageModel)
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.STT, XInferenceSpeechToTextModel)
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.TTI, XinferenceTextToImageModel)
-        ModelInstanceFactory.register_model_instance(xinference_openai_provider.provider, ModelType.TTS, XInferenceTextToSpeechModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.LLM, XinferenceChatModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.EMBEDDING, XinferenceEmbeddingModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.IMAGE, XinferenceImageModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.STT, XInferenceSpeechToTextModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.TTI, XinferenceTextToImageModel)
+        ModelFactory.register_model(xinference_openai_provider.provider, ModelType.TTS, XInferenceTextToSpeechModel)

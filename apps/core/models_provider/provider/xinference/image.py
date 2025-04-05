@@ -9,10 +9,10 @@
 from typing import Dict, Any
 
 from core.models_provider.__base.base_chat_open_ai import BaseChatOpenAI
-from core.models_provider.model_manager import ModelInstance
+from core.models_provider.model_manager import EkbModel
 
 
-class XinferenceImageModel(ModelInstance, BaseChatOpenAI):
+class XinferenceImageModel(EkbModel, BaseChatOpenAI):
 
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
