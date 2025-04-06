@@ -18,13 +18,12 @@ from langchain_core.runnables import RunnableConfig, ensure_config
 from langchain_core.utils.pydantic import is_basemodel_subclass
 from langchain_openai import ChatOpenAI
 
-from core.models_provider.__base.tokenizers.gpt2_tokenzier import TokenizerManage
+from core.models_provider.__base.tokenizers.gpt2_tokenzier import GPT2Tokenizer
 
 
 def custom_get_token_ids(text: str):
-    tokenizer = TokenizerManage.get_tokenizer()
-    return tokenizer.encode(text)
-
+    _tokenizer = GPT2Tokenizer.get_encoder()
+    return  _tokenizer.encode(text)
 
 class BaseChatOpenAI(ChatOpenAI):
     usage_metadata: dict = {}
@@ -38,8 +37,7 @@ class BaseChatOpenAI(ChatOpenAI):
             try:
                 return super().get_num_tokens_from_messages(messages)
             except Exception as e:
-                tokenizer = TokenizerManage.get_tokenizer()
-                return sum([len(tokenizer.encode(get_buffer_string([m]))) for m in messages])
+                return sum([GPT2Tokenizer.get_num_tokens(get_buffer_string([m])) for m in messages])
         return self.usage_metadata.get('input_tokens', 0)
 
     def get_num_tokens(self, text: str) -> int:
@@ -47,8 +45,7 @@ class BaseChatOpenAI(ChatOpenAI):
             try:
                 return super().get_num_tokens(text)
             except Exception as e:
-                tokenizer = TokenizerManage.get_tokenizer()
-                return len(tokenizer.encode(text))
+                return GPT2Tokenizer.get_num_tokens(text)
         return self.get_last_generation_info().get('output_tokens', 0)
 
     def _stream(

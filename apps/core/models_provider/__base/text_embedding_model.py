@@ -8,9 +8,9 @@
 """
 from abc import abstractmethod
 from typing import List
-
 from pydantic import ConfigDict
 
+from core.models_provider.__base.tokenizers.gpt2_tokenzier import GPT2Tokenizer
 from core.models_provider.entities.model_entities import ModelType
 from core.models_provider.model_manager import EkbModel
 
@@ -32,3 +32,6 @@ class TextEmbeddingModel(EkbModel):
     @abstractmethod
     def embed_query(self, text: str) -> List[float]:
         pass
+
+    def get_text_embedding_num_tokens(self, texts: list[str]) -> list[int]:
+        return [GPT2Tokenizer.get_num_tokens(m) for m in texts]

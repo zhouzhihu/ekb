@@ -67,6 +67,20 @@ class ModelInstance:
         self.model = cast(LargeLanguageModel, self.model)
         return self.model.stream(input, config, stop=stop, **kwargs)
 
+    def get_llm_num_tokens_from_messages(self, messages: list[BaseMessage], tools: Optional[Sequence] = None,) -> int:
+        if not isinstance(self.model, LargeLanguageModel):
+            raise Exception("Model type instance is not LargeLanguageModel")
+
+        self.model = cast(LargeLanguageModel, self.model)
+        return self.model.get_num_tokens_from_messages(messages=messages)
+
+    def get_llm_num_tokens(self, text: str) -> int:
+        if not isinstance(self.model, LargeLanguageModel):
+            raise Exception("Model type instance is not LargeLanguageModel")
+
+        self.model = cast(LargeLanguageModel, self.model)
+        return self.model.get_num_tokens(text=text)
+
     def embed_query(self, text: str) -> list[float]:
         if not isinstance(self.model, TextEmbeddingModel):
             raise Exception("Model type instance is not TextEmbeddingModel")
@@ -80,6 +94,13 @@ class ModelInstance:
 
         self.model = cast(TextEmbeddingModel, self.model)
         return self.model.embed_documents(texts)
+
+    def get_text_embedding_num_tokens(self, texts: list[str]) -> list[int]:
+        if not isinstance(self.model, TextEmbeddingModel):
+            raise Exception("Model type instance is not TextEmbeddingModel")
+
+        self.model = cast(TextEmbeddingModel, self.model)
+        return self.model.get_text_embedding_num_tokens(texts=texts)
 
     def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
             Sequence[Document]:

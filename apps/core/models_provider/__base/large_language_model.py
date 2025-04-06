@@ -10,10 +10,11 @@ from abc import abstractmethod
 from typing import List, Optional, Any
 from collections.abc import Iterator, Sequence
 from langchain_core.language_models import LanguageModelInput
-from langchain_core.messages import BaseMessage, BaseMessageChunk
+from langchain_core.messages import BaseMessage, BaseMessageChunk, get_buffer_string
 from langchain_core.runnables import RunnableConfig
 from pydantic import ConfigDict
 
+from core.models_provider.__base.tokenizers.gpt2_tokenzier import GPT2Tokenizer
 from core.models_provider.entities.model_entities import ModelType
 from core.models_provider.model_manager import EkbModel
 
@@ -55,7 +56,7 @@ class LargeLanguageModel(EkbModel):
             messages: list[BaseMessage],
             tools: Optional[Sequence] = None,
     ) -> int:
-        pass
+        return sum([GPT2Tokenizer.get_num_tokens(get_buffer_string([m])) for m in messages])
 
     def get_num_tokens(self, text: str) -> int:
-        pass
+        return GPT2Tokenizer.get_num_tokens(text)
