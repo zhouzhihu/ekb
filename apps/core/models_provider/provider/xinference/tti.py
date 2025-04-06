@@ -8,11 +8,10 @@
 """
 from typing import Dict, Any
 
-from core.models_provider.__base.base_tti import BaseTextToImage
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.tti_model import TTIModel
 
 
-class XinferenceTextToImageModel(EkbModel, BaseTextToImage):
+class XinferenceTextToImageModel(TTIModel):
     api_base: str
     api_key: str
     model: str
@@ -40,5 +39,5 @@ class XinferenceTextToImageModel(EkbModel, BaseTextToImage):
     def check_auth(self):
         pass
 
-    def generate_image(self, prompt: str, negative_prompt: str = None):
+    def generate_image(self, prompt: str, negative_prompt: str = None) -> list[str]:
         pass

@@ -6,14 +6,19 @@
     @date：2025/3/27 星期四 8:49 
     @desc:
 """
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from typing import Dict, Type, Any
+
+from pydantic import BaseModel, Field, ConfigDict
 
 from core.cache.mem_cache import MemCache
 from core.models_provider.entities.model_entities import ModelType
 
 
-class EkbModel(ABC):
+class EkbModel(BaseModel):
+
+    model_type: ModelType = Field(description="Model type")
+
     """
     Super Model Instance
     """
@@ -29,6 +34,9 @@ class EkbModel(ABC):
     @abstractmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
         raise NotImplementedError("subclass must implement the create method")
+
+    # pydantic configs
+    model_config = ConfigDict(protected_namespaces=())
 
 class ModelFactory:
     """

@@ -9,12 +9,11 @@
 from typing import Dict, Any
 from openai import AzureOpenAI
 
-from core.models_provider.__base.base_tts import BaseTextToSpeech
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.tts_model import TTSModel
 from core.models_provider.util.text_util import remove_empty_lines
 
 
-class AzureOpenAITextToSpeechModel(EkbModel, BaseTextToSpeech):
+class AzureOpenAITextToSpeechModel(TTSModel):
     api_base: str
     api_key: str
     api_version: str
@@ -51,7 +50,7 @@ class AzureOpenAITextToSpeechModel(EkbModel, BaseTextToSpeech):
         response_list = client.models.with_raw_response.list()
         # print(response_list)
 
-    def text_to_speech(self, text):
+    def text_to_speech(self, text) -> bytes:
         client = AzureOpenAI(
             azure_endpoint=self.api_base,
             api_key=self.api_key,

@@ -9,11 +9,10 @@
 from typing import Dict, Any
 from openai import AzureOpenAI
 
-from core.models_provider.__base.base_tti import BaseTextToImage
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.tti_model import TTIModel
 
 
-class AzureOpenAITextToImageModel(EkbModel, BaseTextToImage):
+class AzureOpenAITextToImageModel(TTIModel):
     api_base: str
     api_key: str
     api_version: str
@@ -47,7 +46,7 @@ class AzureOpenAITextToImageModel(EkbModel, BaseTextToImage):
 
         # self.generate_image('生成一个小猫图片')
 
-    def generate_image(self, prompt: str, negative_prompt: str = None):
+    def generate_image(self, prompt: str, negative_prompt: str = None) -> list[str]:
         chat = AzureOpenAI(api_key=self.api_key, azure_endpoint=self.api_base, api_version=self.api_version)
         res = chat.images.generate(model=self.model, prompt=prompt, **self.params)
         file_urls = []

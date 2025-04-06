@@ -10,10 +10,10 @@ from typing import Dict, Any, Optional
 
 from langchain_core.embeddings import Embeddings
 
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.text_embedding_model import TextEmbeddingModel
 
 
-class XinferenceEmbeddingModel(EkbModel, Embeddings):
+class XinferenceEmbeddingModel(Embeddings, TextEmbeddingModel):
     client: Any
     server_url: Optional[str]
     """URL of the xinference server"""

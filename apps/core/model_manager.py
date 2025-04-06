@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""
+    @project: ekb
+    @Author：13560107927
+    @file： model_manager.py
+    @date：2025/4/4 星期五 17:04 
+    @desc:
+"""
+import json
+from collections.abc import Iterator
+from typing import Dict, Any, Optional, List, Sequence, cast
+
+from django.db.models import Q
+from django.utils.translation import gettext as _
+from langchain_core.callbacks import Callbacks
+from langchain_core.documents import Document
+from langchain_core.language_models import LanguageModelInput
+from langchain_core.messages import BaseMessage, BaseMessageChunk
+from langchain_core.runnables import RunnableConfig
+
+from core.exception.exceptions import EkbApiException
+from core.models_provider.__base.large_language_model import LargeLanguageModel
+from core.models_provider.__base.rerank_model import RerankModel
+from core.models_provider.__base.speech2text_model import Speech2TextModel
+from core.models_provider.__base.text_embedding_model import TextEmbeddingModel
+from core.models_provider.__base.tti_model import TTIModel
+from core.models_provider.__base.tts_model import TTSModel
+from core.models_provider.model_manager import EkbModel
+from core.models_provider.provider_manager import get_model_instance
+from core.utils.rsa_util import rsa_long_decrypt
+from setting.models.model import Model
+
+class ModelInstance:
+    def __init__(self, provider: str, model: EkbModel, model_type: str, credential: Dict[str, Any]):
+        self.provider = provider
+        self.model = model
+        self.model_type = model_type
+        self.credential = credential
+
+    def invoke(
+            self,
+            input: LanguageModelInput,
+            config: Optional[RunnableConfig] = None,
+            *,
+            stop: Optional[List[str]] = None,
+            **kwargs: Any,
+    ) -> BaseMessage:
+        print("invoke")
+        if not isinstance(self.model, LargeLanguageModel):
+            raise Exception("Model type instance is not LargeLanguageModel")
+
+        self.model = cast(LargeLanguageModel, self.model)
+        return self.model.invoke(input, config, stop=stop, **kwargs)
+
+    def stream(
+            self,
+            input: LanguageModelInput,
+            config: Optional[RunnableConfig] = None,
+            *,
+            stop: Optional[list[str]] = None,
+            **kwargs: Any,
+    ) -> Iterator[BaseMessageChunk]:
+        print("stream")
+        if not isinstance(self.model, LargeLanguageModel):
+            raise Exception("Model type instance is not LargeLanguageModel")
+
+        self.model = cast(LargeLanguageModel, self.model)
+        return self.model.stream(input, config, stop=stop, **kwargs)
+
+    def embed_query(self, text: str) -> list[float]:
+        if not isinstance(self.model, TextEmbeddingModel):
+            raise Exception("Model type instance is not TextEmbeddingModel")
+
+        self.model = cast(TextEmbeddingModel, self.model)
+        return self.model.embed_query(text)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not isinstance(self.model, TextEmbeddingModel):
+            raise Exception("Model type instance is not TextEmbeddingModel")
+
+        self.model = cast(TextEmbeddingModel, self.model)
+        return self.model.embed_documents(texts)
+
+    def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
+            Sequence[Document]:
+        if not isinstance(self.model, RerankModel):
+            raise Exception("Model type instance is not RerankModel")
+
+        self.model = cast(RerankModel, self.model)
+        return self.model.compress_documents(documents, query, callbacks)
+
+    def speech_to_text(self, audio_file) -> str:
+        if not isinstance(self.model, Speech2TextModel):
+            raise Exception("Model type instance is not Speech2TextModel")
+
+        self.model = cast(Speech2TextModel, self.model)
+        return self.model.speech_to_text(audio_file)
+
+    def generate_image(self, prompt: str, negative_prompt: str = None) -> list[str]:
+        if not isinstance(self.model, TTIModel):
+            raise Exception("Model type instance is not TTIModel")
+
+        self.model = cast(TTIModel, self.model)
+        return self.model.generate_image(prompt, negative_prompt)
+
+    def text_to_speech(self, text) -> bytes:
+        if not isinstance(self.model, TTSModel):
+            raise Exception("Model type instance is not TTSModel")
+
+        self.model = cast(TTSModel, self.model)
+        return self.model.text_to_speech(text)
+
+
+class ModelManager:
+
+    def get_user_model(self, user_id: str) -> list[Model]:
+        return list(Model.objects.filter(
+            (Q(user_id=user_id) | (Q(permission_type='PUBLIC') & ~Q(user_id=user_id))) &
+            Q(status='SUCCESS')))
+
+    def get_model_instance(self, user_id: str, model_type: str, model_name: str = None, provider: str = None) -> ModelInstance:
+        user_model_list =self.get_user_model(user_id)
+        if not user_model_list:
+            raise EkbApiException(500, _("user does not have a model"))
+        if not provider:
+            models = [model for model in user_model_list if model.model_type == model_type]
+        else:
+            models = [model for model in user_model_list if model.model_type == model_type
+                  and model.provider == provider and model.model_name == model_name]
+        if not models:
+            raise EkbApiException(500, _("user does not have a model"))
+        model = models[0]
+        model_instance = get_model_instance(model.provider, model.model_type, model.model_name, json.loads(
+                                                 rsa_long_decrypt(model.credential)))
+        return ModelInstance(provider=provider, model_type=model.model_type, credential=json.loads(
+                                                 rsa_long_decrypt(model.credential)), model=model_instance)

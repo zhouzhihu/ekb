@@ -10,12 +10,10 @@ import io
 from typing import Dict, Any
 
 from openai import AzureOpenAI
-
-from core.models_provider.__base.base_stt import BaseSpeechToText
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.speech2text_model import Speech2TextModel
 
 
-class AzureOpenAISpeechToTextModel(EkbModel, BaseSpeechToText):
+class AzureOpenAISpeechToTextModel(Speech2TextModel):
     api_base: str
     api_key: str
     api_version: str
@@ -51,7 +49,7 @@ class AzureOpenAISpeechToTextModel(EkbModel, BaseSpeechToText):
         response_list = client.models.with_raw_response.list()
         # print(response_list)
 
-    def speech_to_text(self, audio_file):
+    def speech_to_text(self, audio_file) -> str:
         client = AzureOpenAI(
             azure_endpoint=self.api_base,
             api_key=self.api_key,

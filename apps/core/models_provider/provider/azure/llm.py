@@ -9,10 +9,10 @@
 from typing import Dict, Any
 from langchain_openai import AzureChatOpenAI
 
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.large_language_model import LargeLanguageModel
 
 
-class AzureChatModel(EkbModel, AzureChatOpenAI):
+class AzureChatModel(AzureChatOpenAI, LargeLanguageModel):
 
     @staticmethod
     def create(model_name: str, model_credential: Dict[str, Any], **kwargs):

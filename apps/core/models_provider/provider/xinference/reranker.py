@@ -12,10 +12,10 @@ from langchain_core.callbacks import Callbacks
 from langchain_core.documents import BaseDocumentCompressor, Document
 from xinference_client.client.restful.restful_client import RESTfulRerankModelHandle
 
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.rerank_model import RerankModel
 
 
-class XInferenceRerankerModel(EkbModel, BaseDocumentCompressor):
+class XInferenceRerankerModel(BaseDocumentCompressor, RerankModel):
     server_url: Optional[str]
     """URL of the xinference server"""
     model_uid: Optional[str]

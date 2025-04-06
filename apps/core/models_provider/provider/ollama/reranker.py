@@ -12,12 +12,12 @@ from langchain_community.embeddings import OllamaEmbeddings
 from langchain_core.callbacks import Callbacks
 from langchain_core.documents import Document
 from sklearn.metrics.pairwise import cosine_similarity
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.rerank_model import RerankModel
 
 
-class OllamaRerankerModel(EkbModel, OllamaEmbeddings, BaseModel):
+class OllamaRerankerModel(OllamaEmbeddings, RerankModel):
     top_n: Optional[int] = Field(3, description="Number of top documents to return")
 
     @staticmethod

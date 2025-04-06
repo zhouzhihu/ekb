@@ -9,12 +9,11 @@
 from typing import Dict, Any
 from openai import OpenAI
 
-from core.models_provider.__base.base_tts import BaseTextToSpeech
-from core.models_provider.model_manager import EkbModel
+from core.models_provider.__base.tts_model import TTSModel
 from core.models_provider.util.text_util import remove_empty_lines
 
 
-class XInferenceTextToSpeechModel(EkbModel, BaseTextToSpeech):
+class XInferenceTextToSpeechModel(TTSModel):
 
     api_base: str
     api_key: str
@@ -41,7 +40,7 @@ class XInferenceTextToSpeechModel(EkbModel, BaseTextToSpeech):
     def check_auth(self):
         self.text_to_speech('您好')
 
-    def text_to_speech(self, text):
+    def text_to_speech(self, text) -> bytes:
         client = OpenAI(
             base_url=self.api_base,
             api_key=self.api_key
