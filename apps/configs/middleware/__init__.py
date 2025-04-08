@@ -42,6 +42,13 @@ class StorageConfig(BaseSettings):
         deprecated=True,
     )
 
+class KeywordStoreConfig(BaseSettings):
+    KEYWORD_STORE: str = Field(
+        description="Method for keyword extraction and storage."
+        " Default is 'jieba', a Chinese text segmentation library.",
+        default="jieba",
+    )
+
 class DatabaseConfig(BaseSettings):
     DB_HOST: str = Field(
         description="Hostname or IP address of the database server.",
@@ -174,6 +181,7 @@ class CeleryConfig(BaseSettings):
 
 class MiddlewareConfig(
     CeleryConfig,
+    KeywordStoreConfig,
     DatabaseConfig,
     # configs of storage and storage providers
     StorageConfig,
