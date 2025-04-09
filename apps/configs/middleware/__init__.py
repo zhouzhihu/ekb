@@ -14,6 +14,7 @@ from pydantic import Field, NonNegativeInt, PositiveInt, computed_field, Positiv
 from pydantic_settings import BaseSettings
 from .cache.redis_config import RedisConfig
 from .storage.opendal_storage_config import OpenDALStorageConfig
+from .vdb.pgvector_config import PGVectorConfig
 
 class StorageConfig(BaseSettings):
     STORAGE_TYPE: Literal[
@@ -46,7 +47,7 @@ class VectorStoreConfig(BaseSettings):
     VECTOR_STORE: Optional[str] = Field(
         description="Type of vector store to use for efficient similarity search."
         " Set to None if not using a vector store.",
-        default=None,
+        default="pgvector",
     )
 
     VECTOR_STORE_WHITELIST_ENABLE: Optional[bool] = Field(
@@ -202,6 +203,7 @@ class MiddlewareConfig(
     # configs of storage and storage providers
     StorageConfig,
     OpenDALStorageConfig,
+    PGVectorConfig,
     RedisConfig,
     VectorStoreConfig,
 ):
