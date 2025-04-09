@@ -49,6 +49,10 @@ class KeywordStoreConfig(BaseSettings):
         default="jieba",
     )
 
+    MAX_KEYWORDS_PER_CHUNK: int = Field(
+        description="Maximum number of keywords per chunk.",
+        default=10,)
+
 class DatabaseConfig(BaseSettings):
     DB_HOST: str = Field(
         description="Hostname or IP address of the database server.",
