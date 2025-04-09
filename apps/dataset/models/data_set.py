@@ -6,8 +6,12 @@
     @date：2025/4/1 星期二 18:36 
     @desc:
 """
+import json
+import logging
 import uuid
 from enum import Enum
+from json import JSONDecodeError
+from typing import Any
 
 from django.db import models
 from django.db.models.signals import pre_delete
@@ -15,6 +19,7 @@ from django.dispatch import receiver
 
 from core.db.db_util import select_one
 from core.web.mixins.model_mixin import ModelMixin
+from extensions.ext_storage import storage
 from setting.models.model import Model
 from users.models.user import User
 
@@ -79,9 +84,7 @@ class Status:
 
 class Type(models.TextChoices):
     base = 0, '通用类型'
-
     web = 1, 'web站点类型'
-
     lark = 2, '飞书类型'
     yuque = 3, '语雀类型'
 
@@ -89,6 +92,16 @@ class Type(models.TextChoices):
 class HitHandlingMethod(models.TextChoices):
     optimization = 'optimization', '模型优化'
     directly_return = 'directly_return', '直接返回'
+
+class Modes(models.TextChoices):
+    automatic = 'automatic', '自动'
+    custom = 'custom', '用户自定义'
+    hierarchical = 'hierarchical', '等级'
+
+class DocumentDocForm(models.TextChoices):
+    paragraph_index = 'text_model', '文本模式'
+    qa_index = 'qa_model', '文档模式'
+    parent_child_index = 'hierarchical_model', '层次模式'
 
 
 def default_model():
@@ -99,7 +112,7 @@ def default_status_meta():
     return {"state_time": {}}
 
 
-class DataSet(ModelMixin):
+class Dataset(ModelMixin):
     """
     数据集表
     """
@@ -113,24 +126,117 @@ class DataSet(ModelMixin):
                                        default=default_model)
     meta = models.JSONField(verbose_name="元数据", default=dict)
 
+    index_struct = models.TextField(verbose_name="向量索引存储结构")
+
     class Meta:
         db_table = "dataset"
 
+    @property
+    def dataset_keyword_table(self):
+        dataset_keyword_table = (
+            DatasetKeywordTable.objects.filter(dataset_id=self.id).first()
+        )
+        if dataset_keyword_table:
+            return dataset_keyword_table
+
+        return None
+
+    @property
+    def index_struct_dict(self):
+        return json.loads(self.index_struct) if self.index_struct else None
+
+    @staticmethod
+    def gen_collection_name_by_id(dataset_id: str) -> str:
+        normalized_dataset_id = dataset_id.replace("-", "_")
+        return f"Vector_index_{normalized_dataset_id}_Node"
+
+class DatasetKeywordTable(ModelMixin):
+    id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    keyword_table = models.TextField(verbose_name="关键字表")
+    data_source_type = models.CharField(max_length=255, default="database", verbose_name="数据源类型(database)")
+
+    class Meta:
+        db_table = "dataset_keyword"
+
+    @property
+    def keyword_table_dict(self):
+        class SetDecoder(json.JSONDecoder):
+            def __init__(self, *args, **kwargs):
+                super().__init__(object_hook=self.object_hook, *args, **kwargs)
+
+            def object_hook(self, dct):
+                if isinstance(dct, dict):
+                    for keyword, node_idxs in dct.items():
+                        if isinstance(node_idxs, list):
+                            dct[keyword] = set(node_idxs)
+                return dct
+
+        # get dataset
+        dataset = Dataset.objects.filter(id=self.dataset_id).first()
+        if not dataset:
+            return None
+        if self.data_source_type == "database":
+            return json.loads(self.keyword_table, cls=SetDecoder) if self.keyword_table else None
+        else:
+            file_key = "keyword_files/" + str(dataset.user_id) + "/" + str(self.dataset_id) + ".txt"
+            try:
+                keyword_table_text = storage.load_once(file_key)
+                if keyword_table_text:
+                    return json.loads(keyword_table_text.decode("utf-8"), cls=SetDecoder)
+                return None
+            except Exception as e:
+                logging.exception(f"Failed to load keyword table from file: {file_key}")
+                return None
+
+class DatasetProcessRule(ModelMixin):
+    id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    mode = models.CharField(max_length=255, verbose_name="模式", choices=Modes.choices, default=Modes.automatic)
+    rules = models.TextField(verbose_name="关键字表")
+
+    class Meta:
+        db_table = "dataset_process_rule"
+
+    PRE_PROCESSING_RULES = ["remove_stopwords", "remove_extra_spaces", "remove_urls_emails"]
+    AUTOMATIC_RULES: dict[str, Any] = {
+        "pre_processing_rules": [
+            {"id": "remove_extra_spaces", "enabled": True},
+            {"id": "remove_urls_emails", "enabled": False},
+        ],
+        "segmentation": {"delimiter": "\n", "max_tokens": 10000, "chunk_overlap": 0},
+    }
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "dataset_id": self.dataset_id,
+            "mode": self.mode,
+            "rules": self.rules_dict,
+        }
+
+    @property
+    def rules_dict(self):
+        try:
+            return json.loads(self.rules) if self.rules else None
+        except JSONDecodeError:
+            return None
 
 class Document(ModelMixin):
     """
     文档表
     """
     id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
-    dataset = models.ForeignKey(DataSet, on_delete=models.DO_NOTHING)
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    dataset_process_rule = models.ForeignKey(DatasetProcessRule, on_delete=models.DO_NOTHING)
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="所属用户")
     name = models.CharField(max_length=150, verbose_name="文档名称")
-    char_length = models.IntegerField(verbose_name="文档字符数 冗余字段")
     status = models.CharField(verbose_name='状态', max_length=20, default=Status('').__str__)
     status_meta = models.JSONField(verbose_name="状态统计数据", default=default_status_meta)
     is_active = models.BooleanField(default=True)
-
     type = models.CharField(verbose_name='类型', max_length=1, choices=Type.choices,
                             default=Type.base)
+    data_source_info = models.TextField(verbose_name="数据源信息,记录存储数据来源信息")
     hit_handling_method = models.CharField(verbose_name='命中处理方式', max_length=20,
                                            choices=HitHandlingMethod.choices,
                                            default=HitHandlingMethod.optimization)
@@ -138,9 +244,102 @@ class Document(ModelMixin):
 
     meta = models.JSONField(verbose_name="元数据", default=dict)
 
+    # start processing
+    processing_started_at = models.DateTimeField(verbose_name="开始处理时间", null=True)
+
+    # parsing
+    char_length = models.IntegerField(verbose_name="文档字符数")
+    parsing_completed_at = models.DateTimeField(verbose_name="转换完成时间", null=True)
+
+    # cleaning
+    cleaning_completed_at = models.DateTimeField(verbose_name="清理时间", null=True)
+
+    # split
+    splitting_completed_at = models.DateTimeField(verbose_name="拆分时间", null=True)
+
+    # indexing
+    tokens = models.IntegerField(verbose_name="token个数", null=True)
+    indexing_latency = models.FloatField(verbose_name='索引时间长度', null=True)
+    completed_at = models.DateTimeField(verbose_name="完成时间", null=True)
+
+    # pause
+    is_paused = models.BooleanField(verbose_name="暂停", default=False)
+    paused_user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="暂停用户ID")
+    paused_at = models.DateTimeField(verbose_name="暂停时间", null=True)
+
+    # error
+    error = models.TextField(verbose_name="错误信息")
+    stopped_at = models.DateTimeField(verbose_name="停止时间", null=True)
+
+    indexing_status = models.CharField(max_length=255, verbose_name="索引状态", default="waiting")
+    doc_form = models.CharField(max_length=255, verbose_name="文档类型", choices=DocumentDocForm.choices, default=DocumentDocForm.paragraph_index)
+
     class Meta:
         db_table = "document"
 
+    @property
+    def display_status(self):
+        status = None
+        if self.indexing_status == "waiting":
+            status = "queuing"
+        elif self.indexing_status not in {"completed", "error", "waiting"} and self.is_paused:
+            status = "paused"
+        elif self.indexing_status in {"parsing", "cleaning", "splitting", "indexing"}:
+            status = "indexing"
+        elif self.indexing_status == "error":
+            status = "error"
+        elif self.indexing_status == "completed" and self.is_active:
+            status = "available"
+        elif self.indexing_status == "completed" and not self.is_active:
+            status = "disabled"
+        return status
+
+    @property
+    def dataset_process_rule_object(self):
+        if self.dataset_process_rule_id:
+            return DatasetProcessRule.objects.filter(id=self.dataset_process_rule_id).first()
+        return None
+
+    @property
+    def process_rule_dict(self):
+        if self.dataset_process_rule_id:
+            return self.dataset_process_rule.to_dict()
+        return None
+
+    @property
+    def data_source_info_dict(self):
+        if self.data_source_info:
+            try:
+                data_source_info_dict = json.loads(self.data_source_info)
+            except JSONDecodeError:
+                data_source_info_dict = {}
+
+            return data_source_info_dict
+        return None
+
+    @property
+    def data_source_detail_dict(self):
+        if self.data_source_info:
+            if self.type == Type.base:
+                data_source_info_dict = json.loads(self.data_source_info)
+                file_detail = (
+                    UploadFile.objects
+                    .filter(id=data_source_info_dict["upload_file_id"])
+                    .first()
+                )
+                if file_detail:
+                    return {
+                        "id": file_detail.id,
+                        "user_id": str(file_detail.user_id),
+                        "name": file_detail.file_name,
+                        "key": file_detail.key,
+                        "storage_type": file_detail.storage_type,
+                        "extension": file_detail.extension,
+                        "mime_type": file_detail.mime_type,
+                    }
+            # elif self.data_source_type in {"notion_import", "website_crawl"}:
+            #     return json.loads(self.data_source_info)
+        return None
 
 class Paragraph(ModelMixin):
     """
@@ -148,13 +347,27 @@ class Paragraph(ModelMixin):
     """
     id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
     document = models.ForeignKey(Document, on_delete=models.DO_NOTHING, db_constraint=False)
-    dataset = models.ForeignKey(DataSet, on_delete=models.DO_NOTHING)
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    position = models.IntegerField(verbose_name="位置", default=0)
     content = models.CharField(max_length=102400, verbose_name="段落内容")
+    answer = models.TextField(verbose_name="答案")
+    word_count = models.IntegerField(verbose_name="字符数", default=0)
+    tokens = models.IntegerField(verbose_name="token个数", default=0)
     title = models.CharField(max_length=256, verbose_name="标题", default="")
-    status = models.CharField(verbose_name='状态', max_length=20, default=Status('').__str__)
+    status = models.CharField(verbose_name='状态', max_length=20, default="waiting")
     status_meta = models.JSONField(verbose_name="状态数据", default=default_status_meta)
     hit_num = models.IntegerField(verbose_name="命中次数", default=0)
     is_active = models.BooleanField(default=True)
+
+    # indexing fields
+    keywords = models.JSONField(verbose_name="关键字")
+    index_node_id = models.CharField(max_length=255, verbose_name="节点ID")
+    index_node_hash = models.CharField(max_length=255, verbose_name="节点Hash")
+
+    indexing_at = models.DateTimeField(verbose_name="索引时间", null=True)
+    completed_at = models.DateTimeField(verbose_name="完成时间", null=True)
+    error = models.TextField(verbose_name="错误信息")
+    stopped_at = models.DateTimeField(verbose_name="停止时间", null=True)
 
     class Meta:
         db_table = "paragraph"
@@ -165,7 +378,7 @@ class Problem(ModelMixin):
     问题表
     """
     id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
-    dataset = models.ForeignKey(DataSet, on_delete=models.DO_NOTHING, db_constraint=False)
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING, db_constraint=False)
     content = models.CharField(max_length=256, verbose_name="问题内容")
     hit_num = models.IntegerField(verbose_name="命中次数", default=0)
 
@@ -175,7 +388,7 @@ class Problem(ModelMixin):
 
 class ProblemParagraphMapping(ModelMixin):
     id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
-    dataset = models.ForeignKey(DataSet, on_delete=models.DO_NOTHING, db_constraint=False)
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING, db_constraint=False)
     document = models.ForeignKey(Document, on_delete=models.DO_NOTHING)
     problem = models.ForeignKey(Problem, on_delete=models.DO_NOTHING, db_constraint=False)
     paragraph = models.ForeignKey(Paragraph, on_delete=models.DO_NOTHING, db_constraint=False)
@@ -193,30 +406,21 @@ class Image(ModelMixin):
         db_table = "image"
 
 
-class File(ModelMixin):
+class UploadFile(ModelMixin):
     id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
-
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="所属用户")
     file_name = models.CharField(max_length=256, verbose_name="文件名称", default="")
-
     loid = models.IntegerField(verbose_name="loid")
-
+    key = models.CharField(max_length=255, verbose_name="文件路径")
+    storage_type = models.CharField(max_length=255, verbose_name="存储类型")
+    extension = models.CharField(max_length=255, verbose_name="文件扩展名")
+    mime_type = models.CharField(max_length=255, verbose_name="媒体类型")
     meta = models.JSONField(verbose_name="文件关联数据", default=dict)
 
     class Meta:
         db_table = "file"
 
-    def save(
-            self, bytea=None, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-        result = select_one("SELECT lo_from_bytea(%s, %s::bytea) as loid", [0, bytea])
-        self.loid = result['loid']
-        super().save()
 
-    def get_byte(self):
-        result = select_one(f'SELECT lo_get({self.loid}) as "data"', [])
-        return result['data']
-
-
-@receiver(pre_delete, sender=File)
+@receiver(pre_delete, sender=UploadFile)
 def on_delete_file(sender, instance, **kwargs):
     select_one(f'SELECT lo_unlink({instance.loid})', [])
