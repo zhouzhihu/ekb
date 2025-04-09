@@ -29,11 +29,13 @@ def initialize_extensions():
     from extensions import (
         ext_provider,
         ext_import_modules,
+        ext_redis,
         ext_storage,
     )
     extensions = [
         ext_provider,
         ext_import_modules,
+        ext_redis,
         ext_storage,
     ]
 
