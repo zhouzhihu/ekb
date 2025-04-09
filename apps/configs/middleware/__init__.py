@@ -42,6 +42,18 @@ class StorageConfig(BaseSettings):
         deprecated=True,
     )
 
+class VectorStoreConfig(BaseSettings):
+    VECTOR_STORE: Optional[str] = Field(
+        description="Type of vector store to use for efficient similarity search."
+        " Set to None if not using a vector store.",
+        default=None,
+    )
+
+    VECTOR_STORE_WHITELIST_ENABLE: Optional[bool] = Field(
+        description="Enable whitelist for vector store.",
+        default=False,
+    )
+
 class KeywordStoreConfig(BaseSettings):
     KEYWORD_STORE: str = Field(
         description="Method for keyword extraction and storage."
@@ -191,5 +203,6 @@ class MiddlewareConfig(
     StorageConfig,
     OpenDALStorageConfig,
     RedisConfig,
+    VectorStoreConfig,
 ):
     pass
