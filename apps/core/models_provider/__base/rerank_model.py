@@ -8,7 +8,6 @@
 """
 from abc import abstractmethod
 from typing import Sequence, Optional
-from langchain_core.callbacks import Callbacks
 from langchain_core.documents import Document
 from pydantic import ConfigDict
 
@@ -27,6 +26,11 @@ class RerankModel(EkbModel):
     model_config = ConfigDict(protected_namespaces=())
 
     @abstractmethod
-    def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
-                Sequence[Document]:
+    def invoke(
+        self,
+        query: str,
+        docs: list[str],
+        score_threshold: Optional[float] = None,
+        top_n: Optional[int] = None,
+    ) -> Sequence[Document]:
         pass

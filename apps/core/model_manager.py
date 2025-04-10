@@ -12,7 +12,6 @@ from typing import Dict, Any, Optional, List, Sequence, cast
 
 from django.db.models import Q
 from django.utils.translation import gettext as _
-from langchain_core.callbacks import Callbacks
 from langchain_core.documents import Document
 from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import BaseMessage, BaseMessageChunk
@@ -102,13 +101,18 @@ class ModelInstance:
         self.model = cast(TextEmbeddingModel, self.model)
         return self.model.get_text_embedding_num_tokens(texts=texts)
 
-    def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
-            Sequence[Document]:
+    def invoke_rerank(
+        self,
+        query: str,
+        docs: list[str],
+        score_threshold: Optional[float] = None,
+        top_n: Optional[int] = None,
+    ) -> Sequence[Document]:
         if not isinstance(self.model, RerankModel):
             raise Exception("Model type instance is not RerankModel")
 
         self.model = cast(RerankModel, self.model)
-        return self.model.compress_documents(documents, query, callbacks)
+        return self.model.invoke(query=query, docs=docs, score_threshold=score_threshold, top_n=top_n)
 
     def speech_to_text(self, audio_file) -> str:
         if not isinstance(self.model, Speech2TextModel):

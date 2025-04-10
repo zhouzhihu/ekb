@@ -9,16 +9,13 @@
 from typing import Sequence, Optional, Any, Dict
 
 from langchain_community.embeddings import OllamaEmbeddings
-from langchain_core.callbacks import Callbacks
 from langchain_core.documents import Document
 from sklearn.metrics.pairwise import cosine_similarity
-from pydantic import Field
 
 from core.models_provider.__base.rerank_model import RerankModel
 
 
 class OllamaRerankerModel(OllamaEmbeddings, RerankModel):
-    top_n: Optional[int] = Field(3, description="Number of top documents to return")
 
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
@@ -28,24 +25,19 @@ class OllamaRerankerModel(OllamaEmbeddings, RerankModel):
             **kwargs
         )
 
-    def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
-            Sequence[Document]:
-        """Rank documents based on their similarity to the query.
-
-              Args:
-                  query: The query text.
-                  documents: The list of document texts to rank.
-
-              Returns:
-                  List of documents sorted by relevance to the query.
-              """
+    def invoke(
+            self,
+            query: str,
+            docs: list[str],
+            score_threshold: Optional[float] = None,
+            top_n: Optional[int] = None,
+    ) -> Sequence[Document]:
         # 获取查询和文档的嵌入
         query_embedding = self.embed_query(query)
-        documents = [doc.page_content for doc in documents]
-        document_embeddings = self.embed_documents(documents)
+        document_embeddings = self.embed_documents(docs)
         # 计算相似度
         similarities = cosine_similarity([query_embedding], document_embeddings)[0]
-        ranked_docs = [(doc,_) for _, doc in sorted(zip(similarities, documents), reverse=True)][:self.top_n]
+        ranked_docs = [(doc,_) for _, doc in sorted(zip(similarities, docs), reverse=True)][:top_n]
         return [
             Document(
                 page_content=doc,  # 第一个值是文档内容

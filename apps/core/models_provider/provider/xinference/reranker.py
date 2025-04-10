@@ -7,35 +7,28 @@
     @desc:
 """
 from typing import Sequence, Optional, Dict, Any
-
-from langchain_core.callbacks import Callbacks
-from langchain_core.documents import BaseDocumentCompressor, Document
+from langchain_core.documents import Document
 from xinference_client.client.restful.restful_client import RESTfulRerankModelHandle
 
 from core.models_provider.__base.rerank_model import RerankModel
 
 
-class XInferenceRerankerModel(BaseDocumentCompressor, RerankModel):
+class XInferenceRerankerModel(RerankModel):
     server_url: Optional[str]
-    """URL of the xinference server"""
-    model_uid: Optional[str]
-    """UID of the launched model"""
     api_key: Optional[str]
 
     @staticmethod
     def create(model_name, model_credential: Dict[str, Any], **kwargs):
-        return XInferenceRerankerModel(server_url=model_credential.get('server_url'), model_uid=model_name,
-                                  api_key=model_credential.get('api_key'), top_n=kwargs.get('top_n', 3))
+        return XInferenceRerankerModel(server_url=model_credential.get('server_url'), api_key=model_credential.get('api_key'))
 
-    top_n: Optional[int] = 3
-
-    def compress_documents(self, documents: Sequence[Document], query: str, callbacks: Optional[Callbacks] = None) -> \
-            Sequence[Document]:
-        if documents is None or len(documents) == 0:
-            return []
+    def invoke(
+            self,
+            query: str,
+            docs: list[str],
+            score_threshold: Optional[float] = None,
+            top_n: Optional[int] = None,
+    ) -> Sequence[Document]:
         client: Any
-        if documents is None or len(documents) == 0:
-            return []
         try:
             from xinference.client import RESTfulClient
         except ImportError:
@@ -49,6 +42,6 @@ class XInferenceRerankerModel(BaseDocumentCompressor, RerankModel):
 
         client = RESTfulClient(self.server_url, self.api_key)
         model: RESTfulRerankModelHandle = client.get_model(self.model_uid)
-        res = model.rerank([document.page_content for document in documents], query, self.top_n, return_documents=True)
+        res = model.rerank(docs, query, top_n, return_documents=True)
         return [Document(page_content=d.get('document', {}).get('text'),
                          metadata={'relevance_score': d.get('relevance_score')}) for d in res.get('results', [])]
