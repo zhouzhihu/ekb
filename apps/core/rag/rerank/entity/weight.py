@@ -1,0 +1,29 @@
+# -*- coding: utf-8 -*-
+"""
+    @project: ekb
+    @Author：13560107927
+    @file： weight.py
+    @date：2025/4/10 星期四 9:28 
+    @desc:
+"""
+from pydantic import BaseModel
+
+
+class VectorSetting(BaseModel):
+    vector_weight: float
+
+    embedding_provider_name: str
+
+    embedding_model_name: str
+
+
+class KeywordSetting(BaseModel):
+    keyword_weight: float
+
+
+class Weights(BaseModel):
+    """Model for weighted rerank."""
+
+    vector_setting: VectorSetting
+
+    keyword_setting: KeywordSetting
