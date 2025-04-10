@@ -139,7 +139,7 @@ class ModelManager:
             (Q(user_id=user_id) | (Q(permission_type='PUBLIC') & ~Q(user_id=user_id))) &
             Q(status='SUCCESS')))
 
-    def get_model_instance(self, user_id: str, model_type: str, model_name: str = None, provider: str = None) -> ModelInstance:
+    def get_model_instance(self, user_id: str, model_type: str, model_name: str = None, provider: str = None, **kwargs) -> ModelInstance:
         user_model_list =self.get_user_model(user_id)
         if not user_model_list:
             raise EkbApiException(500, _("user does not have a model"))
@@ -152,6 +152,6 @@ class ModelManager:
             raise EkbApiException(500, _("user does not have a model"))
         model = models[0]
         model_instance = get_model_instance(model.provider, model.model_type, model.model_name, json.loads(
-                                                 rsa_long_decrypt(model.credential)))
+                                                 rsa_long_decrypt(model.credential)), **kwargs)
         return ModelInstance(provider=provider, model_type=model.model_type, credential=json.loads(
                                                  rsa_long_decrypt(model.credential)), model=model_instance)
