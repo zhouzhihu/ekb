@@ -37,6 +37,17 @@ def init_azure_openai() -> Provider:
             attrs=SliderAttr(min=1, max=100000, step=1, precision=0)
         ),
     ]
+    o3_mini_parameter_rules = [
+        SliderField(
+            field="max_completion_tokens",
+            label=TooltipLabel(label="Output the maximum Tokens", attrs=TooltipAttr(
+                tooltip="Specify the maximum number of tokens that the model can generate")),
+            required=True,
+            default_value=800,
+            show_default_value=True,
+            attrs=SliderAttr(min=1, max=5000, step=1, precision=0)
+        ),
+    ]
     return Provider(
         provider='model_azure_provider',
         name='Azure OpenAI',
