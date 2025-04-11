@@ -60,7 +60,7 @@ class ProviderModel(BaseModel):
     name: str
     desc: str
     model_type: ModelType
-    model_properties: dict[ModelPropertyKey, Any]
+    model_properties: dict[ModelPropertyKey, Any] = {}
     model_config = ConfigDict(protected_namespaces=(), extra='allow', use_enum_values=True)
 
     def __init__(self, **data: dict):
