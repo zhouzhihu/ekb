@@ -78,7 +78,7 @@ class ModelInstance:
         self.model = cast(LargeLanguageModel, self.model)
         return self.model.stream(input, config, stop=stop, **kwargs)
 
-    def get_llm_num_tokens_from_messages(self, messages: list[BaseMessage], tools: Optional[Sequence] = None,) -> int:
+    def get_llm_num_tokens_from_messages(self, messages: list[BaseMessage]) -> int:
         if not isinstance(self.model, LargeLanguageModel):
             raise Exception("Model type instance is not LargeLanguageModel")
 
@@ -92,14 +92,14 @@ class ModelInstance:
         self.model = cast(LargeLanguageModel, self.model)
         return self.model.get_num_tokens(text=text)
 
-    def embed_query(self, text: str) -> list[float]:
+    def invoke_text_query(self, text: str) -> list[float]:
         if not isinstance(self.model, TextEmbeddingModel):
             raise Exception("Model type instance is not TextEmbeddingModel")
 
         self.model = cast(TextEmbeddingModel, self.model)
         return self.model.embed_query(text)
 
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+    def invoke_text_embedding(self, texts: list[str]) -> list[list[float]]:
         if not isinstance(self.model, TextEmbeddingModel):
             raise Exception("Model type instance is not TextEmbeddingModel")
 
@@ -126,21 +126,21 @@ class ModelInstance:
         self.model = cast(RerankModel, self.model)
         return self.model.invoke(query=query, docs=docs, score_threshold=score_threshold, top_n=top_n)
 
-    def speech_to_text(self, audio_file) -> str:
+    def invoke_stt(self, audio_file) -> str:
         if not isinstance(self.model, Speech2TextModel):
             raise Exception("Model type instance is not Speech2TextModel")
 
         self.model = cast(Speech2TextModel, self.model)
         return self.model.speech_to_text(audio_file)
 
-    def generate_image(self, prompt: str, negative_prompt: str = None) -> list[str]:
+    def invoke_tti(self, prompt: str, negative_prompt: str = None) -> list[str]:
         if not isinstance(self.model, TTIModel):
             raise Exception("Model type instance is not TTIModel")
 
         self.model = cast(TTIModel, self.model)
         return self.model.generate_image(prompt, negative_prompt)
 
-    def text_to_speech(self, text) -> bytes:
+    def invoke_tts(self, text) -> bytes:
         if not isinstance(self.model, TTSModel):
             raise Exception("Model type instance is not TTSModel")
 
