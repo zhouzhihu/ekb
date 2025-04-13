@@ -59,7 +59,7 @@ class CacheEmbedding(Embeddings):
                 max_chunks = 1
                 for i in range(0, len(embedding_queue_texts), max_chunks):
                     batch_texts = embedding_queue_texts[i: i + max_chunks]
-                    embedding_result = self._model_instance.embed_documents(
+                    embedding_result = self._model_instance.invoke_text_embedding(
                         texts=batch_texts
                     )
                     for vector in embedding_result:
@@ -111,7 +111,7 @@ class CacheEmbedding(Embeddings):
         #     decoded_embedding = np.frombuffer(base64.b64decode(embedding), dtype="float")
         #     return [float(x) for x in decoded_embedding]
         try:
-            embedding_results = self._model_instance.embed_query(text=text)
+            embedding_results = self._model_instance.invoke_text_query(text=text)
             # FIXME: type ignore for numpy here
             embedding_results = (embedding_results / np.linalg.norm(embedding_results)).tolist()  # type: ignore
             if np.isnan(embedding_results).any():
