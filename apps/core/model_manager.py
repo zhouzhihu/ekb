@@ -7,8 +7,7 @@
     @desc:
 """
 import json
-from collections.abc import Iterator
-from typing import Dict, Any, Optional, List, Sequence, cast
+from typing import Dict, Any, Optional, List, Sequence, cast, Union, Iterator
 
 from django.db.models import Q
 from django.utils.translation import gettext as _
@@ -30,11 +29,26 @@ from core.utils.rsa_util import rsa_long_decrypt
 from setting.models.model import Model
 
 class ModelInstance:
-    def __init__(self, provider: str, model: EkbModel, model_type: str, credential: Dict[str, Any]):
+    def __init__(self, provider: str, model: EkbModel, model_type: str, model_name: str, credential: Dict[str, Any]):
         self.provider = provider
         self.model = model
+        self.model_name = model_name
         self.model_type = model_type
         self.credential = credential
+
+    def invoke_llm(
+            self,
+            input: LanguageModelInput,
+            config: Optional[RunnableConfig] = None,
+            stream: bool = True,
+            *,
+            stop: Optional[List[str]] = None,
+            **kwargs: Any,
+    ) -> Union[Iterator[BaseMessageChunk] | BaseMessage]:
+        if stream:
+            return self.stream(input, config, stop=stop, **kwargs)
+        else:
+            return self.invoke(input, config, stop=stop, **kwargs)
 
     def invoke(
             self,
@@ -44,7 +58,6 @@ class ModelInstance:
             stop: Optional[List[str]] = None,
             **kwargs: Any,
     ) -> BaseMessage:
-        print("invoke")
         if not isinstance(self.model, LargeLanguageModel):
             raise Exception("Model type instance is not LargeLanguageModel")
 
@@ -59,7 +72,6 @@ class ModelInstance:
             stop: Optional[list[str]] = None,
             **kwargs: Any,
     ) -> Iterator[BaseMessageChunk]:
-        print("stream")
         if not isinstance(self.model, LargeLanguageModel):
             raise Exception("Model type instance is not LargeLanguageModel")
 
@@ -157,5 +169,5 @@ class ModelManager:
         model = models[0]
         model_instance = get_model_instance(model.provider, model.model_type, model.model_name, json.loads(
                                                  rsa_long_decrypt(model.credential)), **kwargs)
-        return ModelInstance(provider=provider, model_type=model.model_type, credential=json.loads(
+        return ModelInstance(provider=provider, model_type=model.model_type, model_name=model.name, credential=json.loads(
                                                  rsa_long_decrypt(model.credential)), model=model_instance)
