@@ -20,8 +20,6 @@ class AnonymousAuthentication(TokenAuthentication):
     def authenticate(self, request):
         return None, None
 
-handles = [new_instance_by_class_path(class_path) for class_path in ekb_config.AUTH_HANDLES]
-
 class TokenDetails:
     token_details = None
     is_load = False
@@ -46,6 +44,7 @@ class OpenAIKeyAuth(TokenAuthentication):
             raise EkbAuthenticationFailed(1003, _('Not logged in, please log in first'))
         try:
             token_details = TokenDetails(auth)
+            handles = [new_instance_by_class_path(class_path) for class_path in ekb_config.AUTH_HANDLES]
             for handle in handles:
                 if handle.support(request, auth, token_details.get_token_details):
                     return handle.handle(request, auth, token_details.get_token_details)
@@ -66,6 +65,7 @@ class TokenAuth(TokenAuthentication):
             raise EkbAuthenticationFailed(1003, _('Not logged in, please log in first'))
         try:
             token_details = TokenDetails(auth)
+            handles = [new_instance_by_class_path(class_path) for class_path in ekb_config.AUTH_HANDLES]
             for handle in handles:
                 if handle.support(request, auth, token_details.get_token_details):
                     return handle.handle(request, auth, token_details.get_token_details)
