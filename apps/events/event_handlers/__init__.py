@@ -6,4 +6,4 @@
     @date：2025/3/24 星期一 23:28 
     @desc:
 """
-from .user_event_handler import login
+from .clean_when_dataset_deleted import handle
