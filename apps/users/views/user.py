@@ -21,7 +21,6 @@ from core.auth.authentication import has_permissions
 from core.auth.authentication_constants import PermissionConstants, ViewPermission, RoleConstants, CompareConstants
 from core.web import result
 from core.web.result import get_api_response, get_api_boolean_response
-from events.user_event import user_login
 from users.serializers.user_open_api_serializers import LoginOpenApiSerializer, \
     RegisterOpenApiSerializer, ResetPasswordOpenApiSerializer, UserProfileOpenApiSerializer, UserOpenApiSerializer, \
     UserInstanceOpenApiSerializer, UserManageOpenApiSerializer
@@ -190,7 +189,6 @@ class LoginView(APIView):
         user = login_result.is_valid(raise_exception=True)
         token = login_result.get_user_token()
         token_cache.set(token, user, timeout=ekb_config.JWT_EXPIRATION_DELTA)
-        user_login.send(token)
         return result.success(token)
 
 class LogoutView(APIView):
