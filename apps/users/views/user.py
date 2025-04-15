@@ -21,7 +21,7 @@ from core.auth.authentication import has_permissions
 from core.auth.authentication_constants import PermissionConstants, ViewPermission, RoleConstants, CompareConstants
 from core.web import result
 from core.web.result import get_api_response, get_api_boolean_response
-from events.user_event import user_login, user_logout
+from events.user_event import user_login
 from users.serializers.user_open_api_serializers import LoginOpenApiSerializer, \
     RegisterOpenApiSerializer, ResetPasswordOpenApiSerializer, UserProfileOpenApiSerializer, UserOpenApiSerializer, \
     UserInstanceOpenApiSerializer, UserManageOpenApiSerializer
@@ -204,7 +204,6 @@ class LogoutView(APIView):
                          tags=[_("User")])
     def post(self, request):
         token_cache.delete(request.META.get('HTTP_AUTHORIZATION'))
-        user_logout.send(request.META.get('HTTP_AUTHORIZATION'))
         return result.success(True)
 
 class ResetCurrentUserPasswordView(APIView):
