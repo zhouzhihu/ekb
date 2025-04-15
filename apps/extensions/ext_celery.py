@@ -45,8 +45,6 @@ def init_app() -> Celery:
 
     imports = [
         "schedule.test",
-        "schedule.user_login",
-        "schedule.user_logout",
     ]
     # day = ekb_config.CELERY_BEAT_SCHEDULER_TIME
     beat_schedule = {
