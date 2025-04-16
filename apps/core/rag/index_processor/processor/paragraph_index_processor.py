@@ -7,6 +7,7 @@
     @desc:
 """
 import uuid
+from typing import Optional
 
 from core.rag.cleaner.clean_processor import CleanProcessor
 from core.rag.datasource.keyword.keyword_factory import Keyword
@@ -58,6 +59,7 @@ class ParagraphIndexProcessor(BaseIndexProcessor):
             # document clean
             document_text = CleanProcessor.clean(document.page_content, kwargs.get("process_rule", {}))
             document.page_content = document_text
+
             # parse document to nodes
             document_nodes = splitter.split_documents([document])
             split_documents = []
@@ -86,6 +88,19 @@ class ParagraphIndexProcessor(BaseIndexProcessor):
                 keyword.add_texts(documents, keywords_list=keywords_list)
             else:
                 keyword.add_texts(documents)
+
+    def clean(self, dataset: Dataset, node_ids: Optional[list[str]], with_keywords: bool = True, **kwargs):
+        vector = Vector(dataset)
+        if node_ids:
+            vector.delete_by_ids(node_ids)
+        else:
+            vector.delete()
+        if with_keywords:
+            keyword = Keyword(dataset)
+            if node_ids:
+                keyword.delete_by_ids(node_ids)
+            else:
+                keyword.delete()
 
     def retrieve(self, retrieval_method: str, query: str, dataset: Dataset, top_k: int, score_threshold: float,
                  reranking_model: dict) -> list[Document]:
