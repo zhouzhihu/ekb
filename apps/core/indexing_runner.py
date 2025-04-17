@@ -56,7 +56,7 @@ class IndexingRunner:
             text_docs = self._extract(index_processor, dataset_document, processing_rule.to_dict()["mode"])
 
             # transform
-            documents = self._transform(index_processor, dataset, text_docs, processing_rule.to_dict())
+            documents = self._transform(index_processor, dataset, text_docs, dataset_document.doc_language, processing_rule.to_dict())
 
             # save segment
             self._load_segments(dataset, dataset_document, documents)
@@ -124,6 +124,7 @@ class IndexingRunner:
         index_processor: BaseIndexProcessor,
         dataset: Dataset,
         text_docs: list[Document],
+        doc_language: str,
         process_rule: dict,
     ) -> list[Document]:
         # get embedding model instance
@@ -147,6 +148,8 @@ class IndexingRunner:
             text_docs,
             embedding_model_instance=embedding_model_instance,
             process_rule=process_rule,
+            user_id=dataset.user_id,
+            doc_language=doc_language,
         )
 
         return documents
