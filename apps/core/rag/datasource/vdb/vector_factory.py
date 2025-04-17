@@ -119,11 +119,11 @@ class Vector:
                     model_type=ModelType.EMBEDDING.name,
                     model_name=model.model_name,
                 )
-        if not embedding_model:
-            embedding_model = self._model_manager.get_model_instance(
-                user_id=str(self._dataset.user_id),
-                model_type=ModelType.EMBEDDING.name,
-            )
+        # if not embedding_model:
+        #     embedding_model = self._model_manager.get_model_instance(
+        #         user_id=str(self._dataset.user_id),
+        #         model_type=ModelType.EMBEDDING.name,
+        #     )
         return CacheEmbedding(embedding_model)
 
     def _filter_duplicate_texts(self, texts: list[Document]) -> list[Document]:
