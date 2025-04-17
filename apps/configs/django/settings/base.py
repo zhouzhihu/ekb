@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'users.apps.UsersConfig',
     'setting.apps.SettingConfig',
     "dataset.apps.DatasetConfig",
+    "application.apps.ApplicationConfig",
 ]
 
 # middleware
