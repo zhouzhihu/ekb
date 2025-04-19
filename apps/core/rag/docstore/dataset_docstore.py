@@ -14,7 +14,7 @@ from django.db.models import Max, QuerySet
 from core.model_manager import ModelManager
 from core.models_provider.entities.model_entities import ModelType
 from core.rag.models.document import Document
-from dataset.models.data_set import Dataset, Paragraph
+from dataset.models.data_set import Dataset, Paragraph, ParagraphChild
 from setting.models.model import Model
 
 
@@ -88,24 +88,22 @@ class DatasetDocumentStore:
                 if doc.metadata.get("answer"):
                     segment_document.answer = doc.metadata.pop("answer", "")
                 segment_document.save()
-                # TODO 保存文档子片段
-                # if save_child:
-                #     if doc.children:
-                #         for postion, child in enumerate(doc.children, start=1):
-                #             child_segment = ChildChunk(
-                #                 tenant_id=self._dataset.tenant_id,
-                #                 dataset_id=self._dataset.id,
-                #                 document_id=self._document_id,
-                #                 segment_id=segment_document.id,
-                #                 position=postion,
-                #                 index_node_id=child.metadata.get("doc_id"),
-                #                 index_node_hash=child.metadata.get("doc_hash"),
-                #                 content=child.page_content,
-                #                 word_count=len(child.page_content),
-                #                 type="automatic",
-                #                 created_by=self._user_id,
-                #             )
-                #             db.session.add(child_segment)
+                # 保存文档子片段
+                if save_child:
+                    if doc.children:
+                        for postion, child in enumerate(doc.children, start=1):
+                            child_segment = ParagraphChild(
+                                dataset_id=self._dataset.id,
+                                document_id=self._document_id,
+                                paragraph_id=segment_document.id,
+                                position=postion,
+                                index_node_id=child.metadata.get("doc_id"),
+                                index_node_hash=child.metadata.get("doc_hash"),
+                                content=child.page_content,
+                                word_count=len(child.page_content),
+                                type="automatic",
+                            )
+                            child_segment.save()
             else:
                 segment_document.content = doc.page_content
                 if doc.metadata.get("answer"):
@@ -114,31 +112,28 @@ class DatasetDocumentStore:
                 segment_document.word_count = len(doc.page_content)
                 segment_document.tokens = tokens
                 segment_document.save()
-                # TODO 保存文档子片段
-                # if save_child and doc.children:
-                #     # delete the existing child chunks
-                #     db.session.query(ChildChunk).filter(
-                #         ChildChunk.tenant_id == self._dataset.tenant_id,
-                #         ChildChunk.dataset_id == self._dataset.id,
-                #         ChildChunk.document_id == self._document_id,
-                #         ChildChunk.segment_id == segment_document.id,
-                #     ).delete()
-                #     # add new child chunks
-                #     for position, child in enumerate(doc.children, start=1):
-                #         child_segment = ChildChunk(
-                #             tenant_id=self._dataset.tenant_id,
-                #             dataset_id=self._dataset.id,
-                #             document_id=self._document_id,
-                #             segment_id=segment_document.id,
-                #             position=position,
-                #             index_node_id=child.metadata.get("doc_id"),
-                #             index_node_hash=child.metadata.get("doc_hash"),
-                #             content=child.page_content,
-                #             word_count=len(child.page_content),
-                #             type="automatic",
-                #             created_by=self._user_id,
-                #         )
-                #         db.session.add(child_segment)
+                # 保存文档子片段
+                if save_child and doc.children:
+                    # delete the existing child chunks
+                    ParagraphChild.objects.filter(
+                        dataset_id=self._dataset.id,
+                        document_id=self._document_id,
+                        segment_id=segment_document.id,
+                    ).delete()
+                    # add new child chunks
+                    for position, child in enumerate(doc.children, start=1):
+                        child_segment = ParagraphChild(
+                            dataset_id=self._dataset.id,
+                            document_id=self._document_id,
+                            paragraph_id=segment_document.id,
+                            position=postion,
+                            index_node_id=child.metadata.get("doc_id"),
+                            index_node_hash=child.metadata.get("doc_hash"),
+                            content=child.page_content,
+                            word_count=len(child.page_content),
+                            type="automatic",
+                        )
+                        child_segment.save()
 
     def get_document_segment(self, doc_id: str) -> Optional[Paragraph]:
         document_segment = (

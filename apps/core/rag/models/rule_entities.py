@@ -6,6 +6,7 @@
     @date：2025/4/7 星期一 9:54 
     @desc:
 """
+from enum import StrEnum
 from typing import Literal, Optional
 from pydantic import BaseModel
 
@@ -25,3 +26,7 @@ class Rule(BaseModel):
     segmentation: Optional[Segmentation] = None
     parent_mode: Optional[Literal["full-doc", "paragraph"]] = None
     subchunk_segmentation: Optional[Segmentation] = None
+
+class ParentMode(StrEnum):
+    FULL_DOC = "full-doc"
+    PARAGRAPH = "paragraph"

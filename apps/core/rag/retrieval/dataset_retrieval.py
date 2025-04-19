@@ -20,7 +20,7 @@ from core.rag.index_processor.constant.index_type import IndexType
 from core.rag.models.document import Document
 from core.rag.rerank.rerank_type import RerankMode
 from core.rag.retrieval.retrieval_methods import RetrievalMethod
-from dataset.models.data_set import DatasetQuery, Paragraph, Dataset
+from dataset.models.data_set import DatasetQuery, Paragraph, Dataset, ParagraphChild
 from setting.models.model import Model
 from dataset.models.data_set import Document as DatasetDocument
 
@@ -328,18 +328,13 @@ class DatasetRetrieval:
                 dataset_document = DatasetDocument.objects.filter(id=document.metadata["document_id"]).first()
                 if dataset_document:
                     if dataset_document.doc_form == IndexType.PARENT_CHILD_INDEX:
-                        pass
-                        # TODO
-                        # child_chunk = ChildChunk.query.filter(
-                        #     ChildChunk.index_node_id == document.metadata["doc_id"],
-                        #     ChildChunk.dataset_id == dataset_document.dataset_id,
-                        #     ChildChunk.document_id == dataset_document.id,
-                        # ).first()
-                        # if child_chunk:
-                        #     segment = DocumentSegment.query.filter(DocumentSegment.id == child_chunk.segment_id).update(
-                        #         {DocumentSegment.hit_count: DocumentSegment.hit_count + 1}, synchronize_session=False
-                        #     )
-                        #     db.session.commit()
+                        child_chunk = ParagraphChild.objects.filter(
+                            index_node_id=document.metadata["doc_id"],
+                            dataset_id=dataset_document.dataset_id,
+                            document_id=dataset_document.id,
+                        ).first()
+                        if child_chunk:
+                            Paragraph.objects.filter(id=child_chunk.paragraph_id).update(hit_num=F('hit_num') + 1)
                     else:
                         query = Paragraph.objects.filter(index_node_id=document.metadata["doc_id"])
 

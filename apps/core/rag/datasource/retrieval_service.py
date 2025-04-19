@@ -22,7 +22,7 @@ from core.rag.index_processor.constant.index_type import IndexType
 from core.rag.models.document import Document
 from core.rag.rerank.rerank_type import RerankMode
 from core.rag.retrieval.retrieval_methods import RetrievalMethod
-from dataset.models.data_set import Dataset, Paragraph
+from dataset.models.data_set import Dataset, Paragraph, ParagraphChild
 from dataset.models.data_set import Document as DatasetDocument
 
 
@@ -267,15 +267,15 @@ class RetrievalService:
 
             # Batch query dataset documents
             dataset_documents = {
-                str(doc["id"]): doc
+                str(doc.id): doc
                 for doc in DatasetDocument.objects
-                .filter(id__in=document_ids).values("id", "doc_form", "dataset_id")
+                .filter(id__in=document_ids)
                 .all()
             }
 
             records = []
             include_segment_ids = set()
-            # segment_child_map = {}
+            segment_child_map = {}
 
             # Process documents
             for document in documents:
@@ -287,67 +287,58 @@ class RetrievalService:
                 if not dataset_document:
                     continue
 
-                if dataset_document["doc_form"] == IndexType.PARENT_CHILD_INDEX:
-                    pass
-                    # TODO Handle parent-child documents
-                    # child_index_node_id = document.metadata.get("doc_id")
-                    #
-                    # child_chunk = (
-                    #     db.session.query(ChildChunk).filter(ChildChunk.index_node_id == child_index_node_id).first()
-                    # )
-                    #
-                    # if not child_chunk:
-                    #     continue
-                    #
-                    # segment = (
-                    #     db.session.query(DocumentSegment)
-                    #     .filter(
-                    #         DocumentSegment.dataset_id == dataset_document.dataset_id,
-                    #         DocumentSegment.enabled == True,
-                    #         DocumentSegment.status == "completed",
-                    #         DocumentSegment.id == child_chunk.segment_id,
-                    #     )
-                    #     .options(
-                    #         load_only(
-                    #             DocumentSegment.id,
-                    #             DocumentSegment.content,
-                    #             DocumentSegment.answer,
-                    #         )
-                    #     )
-                    #     .first()
-                    # )
-                    #
-                    # if not segment:
-                    #     continue
-                    #
-                    # if segment.id not in include_segment_ids:
-                    #     include_segment_ids.add(segment.id)
-                    #     child_chunk_detail = {
-                    #         "id": child_chunk.id,
-                    #         "content": child_chunk.content,
-                    #         "position": child_chunk.position,
-                    #         "score": document.metadata.get("score", 0.0),
-                    #     }
-                    #     map_detail = {
-                    #         "max_score": document.metadata.get("score", 0.0),
-                    #         "child_chunks": [child_chunk_detail],
-                    #     }
-                    #     segment_child_map[segment.id] = map_detail
-                    #     record = {
-                    #         "segment": segment,
-                    #     }
-                    #     records.append(record)
-                    # else:
-                    #     child_chunk_detail = {
-                    #         "id": child_chunk.id,
-                    #         "content": child_chunk.content,
-                    #         "position": child_chunk.position,
-                    #         "score": document.metadata.get("score", 0.0),
-                    #     }
-                    #     segment_child_map[segment.id]["child_chunks"].append(child_chunk_detail)
-                    #     segment_child_map[segment.id]["max_score"] = max(
-                    #         segment_child_map[segment.id]["max_score"], document.metadata.get("score", 0.0)
-                    #     )
+                if dataset_document.doc_form == IndexType.PARENT_CHILD_INDEX:
+                    # Handle parent-child documents
+                    child_index_node_id = document.metadata.get("doc_id")
+
+                    child_chunk = (
+                        ParagraphChild.objects.filter(index_node_id=child_index_node_id).first()
+                    )
+
+                    if not child_chunk:
+                        continue
+
+                    segment = (
+                        Paragraph.objects
+                        .filter(
+                            dataset_id=dataset_document.dataset_id,
+                            is_active=True,
+                            status="completed",
+                            id=child_chunk.paragraph_id,
+                        ).first()
+                    )
+
+                    if not segment:
+                        continue
+
+                    if str(segment.id) not in include_segment_ids:
+                        include_segment_ids.add(str(segment.id))
+                        child_chunk_detail = {
+                            "id": str(child_chunk.id),
+                            "content": child_chunk.content,
+                            "position": child_chunk.position,
+                            "score": document.metadata.get("score", 0.0),
+                        }
+                        map_detail = {
+                            "max_score": document.metadata.get("score", 0.0),
+                            "child_chunks": [child_chunk_detail],
+                        }
+                        segment_child_map[str(segment.id)] = map_detail
+                        record = {
+                            "segment": segment,
+                        }
+                        records.append(record)
+                    else:
+                        child_chunk_detail = {
+                            "id": str(child_chunk.id),
+                            "content": child_chunk.content,
+                            "position": child_chunk.position,
+                            "score": document.metadata.get("score", 0.0),
+                        }
+                        segment_child_map[str(segment.id)]["child_chunks"].append(child_chunk_detail)
+                        segment_child_map[str(segment.id)]["max_score"] = max(
+                            segment_child_map[str(segment.id)]["max_score"], document.metadata.get("score", 0.0)
+                        )
                 else:
                     # Handle normal documents
                     index_node_id = document.metadata.get("doc_id")
@@ -357,7 +348,7 @@ class RetrievalService:
                     segment = (
                         Paragraph.objects
                         .filter(
-                            dataset_id=dataset_document["dataset_id"],
+                            dataset_id=dataset_document.dataset_id,
                             is_active=True,
                             status="completed",
                             index_node_id=index_node_id,
@@ -368,7 +359,7 @@ class RetrievalService:
                     if not segment:
                         continue
 
-                    include_segment_ids.add(segment.id)
+                    include_segment_ids.add(str(segment.id))
                     record = {
                         "segment": segment,
                         "score": document.metadata.get("score"),  # type: ignore
@@ -376,10 +367,10 @@ class RetrievalService:
                     records.append(record)
 
             # Add child chunks information to records
-            # for record in records:
-            #     if record["segment"].id in segment_child_map:
-            #         record["child_chunks"] = segment_child_map[record["segment"].id].get("child_chunks")  # type: ignore
-            #         record["score"] = segment_child_map[record["segment"].id]["max_score"]
+            for record in records:
+                if record["segment"].id in segment_child_map:
+                    record["child_chunks"] = segment_child_map[record["segment"].id].get("child_chunks")  # type: ignore
+                    record["score"] = segment_child_map[record["segment"].id]["max_score"]
 
             return [RetrievalSegments(**record) for record in records]
         except Exception as e:
