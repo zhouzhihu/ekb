@@ -8,12 +8,15 @@
 """
 import concurrent.futures
 import datetime
+import logging
 import threading
 import time
 from typing import cast, Optional
 
 from django.db.models import QuerySet
+from sqlalchemy.orm.exc import ObjectDeletedError
 
+from core.errors.error import ProviderTokenNotInitError
 from core.model_manager import ModelManager
 from core.models_provider.entities.model_entities import ModelType
 from core.rag.datasource.keyword.keyword_factory import Keyword
@@ -22,9 +25,10 @@ from core.rag.extractor.entity.extract_setting import ExtractSetting
 from core.rag.index_processor.constant.index_type import IndexType
 from core.rag.index_processor.index_processor_base import BaseIndexProcessor
 from core.rag.index_processor.index_processor_factory import IndexProcessorFactory
-from core.rag.models.document import Document
+from core.rag.models.document import Document, ChildDocument
 from core.utils.text_util import generate_text_hash
-from dataset.models.data_set import Document as DatasetDocument, Type, Dataset, DatasetProcessRule, Paragraph
+from dataset.models.data_set import Document as DatasetDocument, Type, Dataset, DatasetProcessRule, Paragraph, \
+    ParagraphChild
 from extensions.ext_storage import storage
 from setting.models.model import Model
 
@@ -37,27 +41,89 @@ class IndexingRunner:
     def run(self, dataset_documents: list[DatasetDocument]):
         """Run the indexing process."""
         for dataset_document in dataset_documents:
+            try:
+                # get dataset
+                dataset = Dataset.objects.filter(id=dataset_document.dataset_id).first()
+                if not dataset:
+                    raise ValueError("no dataset found")
+                print(f"1------dataset: {dataset}")
+
+                # get the process rule
+                processing_rule = (
+                    DatasetProcessRule.objects.filter(id=dataset_document.dataset_process_rule_id).first()
+                )
+                if not processing_rule:
+                    raise ValueError("no process rule found")
+                print(f"2------processing_rule: {processing_rule.to_dict()}")
+                index_processor = IndexProcessorFactory(dataset_document.doc_form).init_index_processor()
+                print(f"3------index_processor: {index_processor}")
+                # extract
+                text_docs = self._extract(index_processor, dataset_document, processing_rule.to_dict()["mode"])
+
+                # transform
+                documents = self._transform(index_processor, dataset, text_docs, dataset_document.doc_language, processing_rule.to_dict())
+
+                # save segment
+                self._load_segments(dataset, dataset_document, documents)
+
+                # load
+                self._load(
+                    index_processor=index_processor,
+                    dataset=dataset,
+                    dataset_document=dataset_document,
+                    documents=documents,
+                )
+            except DocumentIsPausedError:
+                raise DocumentIsPausedError("Document paused, document id: {}".format(dataset_document.id))
+            except ProviderTokenNotInitError as e:
+                dataset_document.indexing_status = "error"
+                dataset_document.error = str(e.description)
+                dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+                dataset_document.save()
+            except ObjectDeletedError:
+                logging.warning("Document deleted, document id: {}".format(dataset_document.id))
+            except Exception as e:
+                logging.exception("consume document failed")
+                dataset_document.indexing_status = "error"
+                dataset_document.error = str(e)
+                dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+                dataset_document.save()
+
+    def run_in_splitting_status(self, dataset_document: DatasetDocument):
+        """Run the indexing process when the index_status is splitting."""
+        try:
             # get dataset
             dataset = Dataset.objects.filter(id=dataset_document.dataset_id).first()
+
             if not dataset:
                 raise ValueError("no dataset found")
-            print(f"1------dataset: {dataset}")
 
+            # get exist document_segment list and delete
+            document_segments = Paragraph.objects.filter(
+                dataset_id=dataset.id, document_id=dataset_document.id
+            ).all()
+
+            for document_segment in document_segments:
+                document_segment.delete()
+                if dataset_document.doc_form == IndexType.PARENT_CHILD_INDEX:
+                    # delete child chunks
+                    ParagraphChild.objects.filter(segment_id=document_segment.id).delete()
             # get the process rule
             processing_rule = (
-                DatasetProcessRule.objects.filter(id=dataset_document.dataset_process_rule_id).first()
+                DatasetProcessRule.objects
+                .filter(id=dataset_document.dataset_process_rule_id)
+                .first()
             )
             if not processing_rule:
                 raise ValueError("no process rule found")
-            print(f"2------processing_rule: {processing_rule.to_dict()}")
-            index_processor = IndexProcessorFactory(dataset_document.doc_form).init_index_processor()
-            print(f"3------index_processor: {index_processor}")
+
+            index_type = dataset_document.doc_form
+            index_processor = IndexProcessorFactory(index_type).init_index_processor()
             # extract
             text_docs = self._extract(index_processor, dataset_document, processing_rule.to_dict()["mode"])
 
             # transform
             documents = self._transform(index_processor, dataset, text_docs, dataset_document.doc_language, processing_rule.to_dict())
-
             # save segment
             self._load_segments(dataset, dataset_document, documents)
 
@@ -68,6 +134,93 @@ class IndexingRunner:
                 dataset_document=dataset_document,
                 documents=documents,
             )
+        except DocumentIsPausedError:
+            raise DocumentIsPausedError("Document paused, document id: {}".format(dataset_document.id))
+        except ProviderTokenNotInitError as e:
+            dataset_document.indexing_status = "error"
+            dataset_document.error = str(e.description)
+            dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            dataset_document.save()
+        except Exception as e:
+            logging.exception("consume document failed")
+            dataset_document.indexing_status = "error"
+            dataset_document.error = str(e)
+            dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            dataset_document.save()
+
+    def run_in_indexing_status(self, dataset_document: DatasetDocument):
+        """Run the indexing process when the index_status is indexing."""
+        try:
+            # get dataset
+            dataset = Dataset.objects.filter(id=dataset_document.dataset_id).first()
+
+            if not dataset:
+                raise ValueError("no dataset found")
+
+            # get exist document_segment list and delete
+            document_segments = Paragraph.objects.filter(
+                dataset_id=dataset.id, document_id=dataset_document.id
+            ).all()
+
+            documents = []
+            if document_segments:
+                for document_segment in document_segments:
+                    # transform segment to node
+                    if document_segment.status != "completed":
+                        document = Document(
+                            page_content=document_segment.content,
+                            metadata={
+                                "doc_id": document_segment.index_node_id,
+                                "doc_hash": document_segment.index_node_hash,
+                                "document_id": document_segment.document_id,
+                                "dataset_id": document_segment.dataset_id,
+                            },
+                        )
+                        if dataset_document.doc_form == IndexType.PARENT_CHILD_INDEX:
+                            child_chunks = document_segment.get_child_chunks()
+                            if child_chunks:
+                                child_documents = []
+                                for child_chunk in child_chunks:
+                                    child_document = ChildDocument(
+                                        page_content=child_chunk.content,
+                                        metadata={
+                                            "doc_id": child_chunk.index_node_id,
+                                            "doc_hash": child_chunk.index_node_hash,
+                                            "document_id": document_segment.document_id,
+                                            "dataset_id": document_segment.dataset_id,
+                                        },
+                                    )
+                                    child_documents.append(child_document)
+                                document.children = child_documents
+                        documents.append(document)
+
+            # build index
+            # get the process rule
+            # processing_rule = (
+            #     db.session.query(DatasetProcessRule)
+            #     .filter(DatasetProcessRule.id == dataset_document.dataset_process_rule_id)
+            #     .first()
+            # )
+
+            index_type = dataset_document.doc_form
+            index_processor = IndexProcessorFactory(index_type).init_index_processor()
+            self._load(
+                index_processor=index_processor, dataset=dataset, dataset_document=dataset_document, documents=documents
+            )
+        except DocumentIsPausedError:
+            raise DocumentIsPausedError("Document paused, document id: {}".format(dataset_document.id))
+        except ProviderTokenNotInitError as e:
+            dataset_document.indexing_status = "error"
+            dataset_document.error = str(e.description)
+            dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            dataset_document.save()
+        except Exception as e:
+            logging.exception("consume document failed")
+            dataset_document.indexing_status = "error"
+            dataset_document.error = str(e)
+            dataset_document.stopped_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            dataset_document.save()
+
 
     def _extract(
         self, index_processor: BaseIndexProcessor, dataset_document: DatasetDocument, process_rule_mode: str
