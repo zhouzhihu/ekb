@@ -138,6 +138,25 @@ class RagEtlConfig(BaseSettings):
         default="false",
     )
 
+class FileAccessConfig(BaseSettings):
+    """
+    Configuration for file access and handling
+    """
+
+    FILES_URL: str = Field(
+        description="Base URL for file preview or download,"
+        " used for frontend display and multi-model inputs"
+        "Url is signed and has expiration time.",
+        validation_alias=AliasChoices("FILES_URL", "CONSOLE_API_URL"),
+        alias_priority=1,
+        default="",
+    )
+
+    FILES_ACCESS_TIMEOUT: int = Field(
+        description="Expiration time in seconds for file access URLs",
+        default=300,
+    )
+
 class HttpConfig(BaseSettings):
     """
     HTTP-related configurations for the application
@@ -273,6 +292,7 @@ class FeatureConfig(
     AuthConfig,
     CacheConfig,
     CeleryBeatConfig,
+    FileAccessConfig,
     HttpConfig,
     IndexingConfig,
     LoggingConfig,

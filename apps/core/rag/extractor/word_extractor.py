@@ -119,9 +119,7 @@ class WordExtractor(BaseExtractor):
                     mime_type=mime_type or "",
                 )
                 upload_file.save()
-                image_map[rel.target_part] = (
-                    f"![image](/files/{file_id}/file-preview)"
-                )
+                image_map[rel.target_part] = f"![image]({ekb_config.FILES_URL}/files/{file_id}/file-preview)"
 
         return image_map
 
