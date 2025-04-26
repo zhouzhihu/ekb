@@ -163,7 +163,7 @@ class WeightRerankRunner(BaseRerankRunner):
         embedding_model = self.model_manager.get_model_instance(
             user_id=user_id,
             provider=vector_setting.embedding_provider_name,
-            model_type=ModelType.RERANKER.name,
+            model_type=ModelType.EMBEDDING.name,
             model_name=vector_setting.embedding_model_name,
         )
         cache_embedding = CacheEmbedding(embedding_model)
