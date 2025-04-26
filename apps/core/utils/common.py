@@ -7,7 +7,7 @@
     @desc:
 """
 from functools import reduce
-from typing import Dict
+from typing import Dict, List
 
 
 def query_params_to_single_dict(query_params: Dict):
@@ -15,3 +15,24 @@ def query_params_to_single_dict(query_params: Dict):
         filter(lambda item: item is not None, [({key: value} if value is not None and len(value) > 0 else None) for
                                                key, value in
                                                query_params.items()])), {})
+
+def post(post_function):
+    def inner(func):
+        def run(*args, **kwargs):
+            result = func(*args, **kwargs)
+            return post_function(*result)
+
+        return run
+
+    return
+
+def flat_map(array: List[List]):
+    """
+    将二位数组转为一维数组
+    :param array: 二维数组
+    :return: 一维数组
+    """
+    result = []
+    for e in array:
+        result += e
+    return result
