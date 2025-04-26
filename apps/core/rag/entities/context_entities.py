@@ -17,4 +17,5 @@ class DocumentContext(BaseModel):
     """
 
     content: str
+    segment_id: str
     score: Optional[float] = None

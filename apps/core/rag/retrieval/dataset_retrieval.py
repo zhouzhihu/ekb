@@ -43,7 +43,7 @@ class DatasetRetrieval:
         config: DatasetEntity,
         query: str,
         invoke_from: InvokeFrom,
-    ) -> Optional[str]:
+    ) -> None | tuple[str, list[DocumentContext]]:
         """
         Retrieve dataset.
         :param app_id: app_id
@@ -132,6 +132,7 @@ class DatasetRetrieval:
                             DocumentContext(
                                 content=f"question:{segment.get_sign_content()} answer:{segment.answer}",
                                 score=record.score,
+                                segment_id=str(segment.id),
                             )
                         )
                     else:
@@ -139,6 +140,7 @@ class DatasetRetrieval:
                             DocumentContext(
                                 content=segment.get_sign_content(),
                                 score=record.score,
+                                segment_id=str(segment.id),
                             )
                         )
                 # if show_retrieve_source:
@@ -180,8 +182,8 @@ class DatasetRetrieval:
         #     hit_callback.return_retriever_resource_info(retrieval_resource_list)
         if document_context_list:
             document_context_list = sorted(document_context_list, key=lambda x: x.score or 0.0, reverse=True)
-            return str("\n".join([document_context.content for document_context in document_context_list]))
-        return ""
+            return str("\n".join([document_context.content for document_context in document_context_list])), document_context_list
+        return "", []
 
     def multiple_retrieve(
             self,
