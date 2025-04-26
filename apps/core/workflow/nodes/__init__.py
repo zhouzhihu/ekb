@@ -1,0 +1,19 @@
+# -*- coding: utf-8 -*-
+"""
+    @project: ekb
+    @Author：13560107927
+    @file： __init__.py.py
+    @date：2025/4/22 星期二 8:57 
+    @desc:
+"""
+from .start_node import *
+from .direct_reply_node import *
+from .search_dataset_node import *
+
+node_list = [BaseStartStepNode, BaseReplyNode, BaseSearchDatasetNode]
+
+def get_node(node_type):
+    find_list = [node for node in node_list if node.type == node_type]
+    if len(find_list) > 0:
+        return find_list[0]
+    return None
