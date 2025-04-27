@@ -10,8 +10,9 @@ from .start_node import *
 from .direct_reply_node import *
 from .search_dataset_node import *
 from .ai_chat_step_node import *
+from .question_node import *
 
-node_list = [BaseStartStepNode, BaseReplyNode, BaseSearchDatasetNode, BaseChatNode]
+node_list = [BaseStartStepNode, BaseReplyNode, BaseSearchDatasetNode, BaseChatNode, BaseQuestionNode]
 
 def get_node(node_type):
     find_list = [node for node in node_list if node.type == node_type]
