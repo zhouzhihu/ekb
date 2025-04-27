@@ -36,12 +36,12 @@ class WorkFlowPostHandler:
                 chat_record_id,
                 workflow):
         question = workflow.params['question']
-        details = workflow.get_runtime_details()
+        details = workflow.context_manager.get_runtime_details()
         message_tokens = sum([row.get('message_tokens') for row in details.values() if
                               'message_tokens' in row and row.get('message_tokens') is not None])
         answer_tokens = sum([row.get('answer_tokens') for row in details.values() if
                              'answer_tokens' in row and row.get('answer_tokens') is not None])
-        answer_text_list = workflow.get_answer_text_list()
+        answer_text_list = workflow.context_manager.get_answer_text_list()
         answer_text = '\n\n'.join(
             '\n\n'.join([a.get('content') for a in answer]) for answer in
             answer_text_list)
