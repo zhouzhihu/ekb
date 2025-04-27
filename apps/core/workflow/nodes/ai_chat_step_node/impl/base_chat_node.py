@@ -130,6 +130,7 @@ class BaseChatNode(IChatNode):
                 mcp_enable=False,
                 mcp_servers=None,
                 **kwargs) -> NodeResult:
+        print("ai----------------------------")
         if dialogue_type is None:
             dialogue_type = 'WORKFLOW'
         if model_setting is None:

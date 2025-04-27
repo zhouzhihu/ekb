@@ -77,7 +77,7 @@ class BaseSearchDatasetNode(ISearchDatasetStepNode):
         return NodeResult({'paragraph_list': result,
                            'is_hit_handling_method_list': [],
                            'data': content[0:max_paragraph_char_number],
-                           'directly_return': str("\n".join([document_context.content for document_context in filter_document_context_list])),
+                           'directly_return': str("\n".join([document_context.content for document_context in filter_document_context_list])) if len(filter_document_context_list) > 0 else '',
                            'question': question},
                           {})
 

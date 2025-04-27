@@ -14,6 +14,7 @@ from core.workflow.nodes.direct_reply_node.i_reply_node import IReplyNode
 
 class BaseReplyNode(IReplyNode):
     def execute(self, reply_type, stream, fields=None, content=None, **kwargs) -> NodeResult:
+        print("reply----------------------------")
         if reply_type == 'referencing':
             result = self.get_reference_content(fields)
         else:

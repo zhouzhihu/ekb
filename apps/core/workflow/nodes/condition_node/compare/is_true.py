@@ -1,0 +1,24 @@
+# -*- coding: utf-8 -*-
+"""
+    @project: ekb
+    @Author：13560107927
+    @file： is_true.py
+    @date：2025/4/27 星期日 16:05 
+    @desc:
+"""
+from typing import List
+
+from core.workflow.nodes.condition_node.compare import Compare
+
+
+class IsTrueCompare(Compare):
+
+    def support(self, node_id, fields: List[str], source_value, compare, target_value) -> bool | None:
+        if compare == 'is_true':
+            return True
+
+    def compare(self, source_value, compare, target_value) -> bool:
+        try:
+            return source_value is True
+        except Exception as e:
+            return False
