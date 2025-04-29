@@ -211,7 +211,7 @@ class HttpConfig(BaseSettings):
 
     HTTP_REQUEST_NODE_SSL_VERIFY: bool = Field(
         description="Enable or disable SSL verification for HTTP requests",
-        default=True,
+        default=False,
     )
 
     SSRF_DEFAULT_MAX_RETRIES: PositiveInt = Field(
