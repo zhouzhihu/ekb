@@ -379,7 +379,7 @@ class WorkflowManage:
         base_to_response: BaseToResponse=SystemToResponse(),
         form_data: dict=None,
         image_list: list[str]=None,
-        document_list: list[str]=None,
+        document_list: list[dict]=None,
         audio_list: list[str]=None,
         other_list: list[str]=None,
         start_node_id=None,
