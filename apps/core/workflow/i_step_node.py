@@ -14,6 +14,7 @@ from typing import Type, Dict, List
 
 from django.core import cache
 from django.db.models import QuerySet
+from pydantic import BaseModel
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError, ErrorDetail
 
@@ -180,8 +181,11 @@ class INode:
             self.flow_params_serializer = flow_params_serializer_class(data=flow_params)
             self.flow_params_serializer.is_valid(raise_exception=True)
         if node_params_serializer_class is not None:
-            self.node_params_serializer = node_params_serializer_class(data=node_params)
-            self.node_params_serializer.is_valid(raise_exception=True)
+            if issubclass(node_params_serializer_class, serializers.Serializer):
+                self.node_params_serializer = node_params_serializer_class(data=node_params)
+                self.node_params_serializer.is_valid(raise_exception=True)
+            if issubclass(node_params_serializer_class, BaseModel):
+                self.node_params_serializer = node_params_serializer_class(**node_params)
         if self.node.properties.get('status', 200) != 200:
             raise ValidationError(ErrorDetail(f'节点{self.node.properties.get("stepName")} 不可用'))
 
@@ -199,7 +203,7 @@ class INode:
         return obj
 
     @abstractmethod
-    def get_node_params_serializer_class(self) -> Type[serializers.Serializer]:
+    def get_node_params_serializer_class(self) -> Type[serializers.Serializer] | Type[BaseModel]:
         pass
 
     def get_flow_params_serializer_class(self) -> Type[serializers.Serializer]:
