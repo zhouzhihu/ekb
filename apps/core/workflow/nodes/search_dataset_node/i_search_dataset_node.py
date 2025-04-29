@@ -86,7 +86,6 @@ class ISearchDatasetStepNode(INode):
                 [get_paragraph_list(chat_record, self.runtime_node_id) for chat_record in history_chat_record if
                  chat_record.problem_text == question])]
             exclude_paragraph_id_list = list(set(paragraph_id_list))
-        print(f"node_params_serializer_class: {self.node_params_serializer.data}")
         return self.execute(**self.node_params_serializer.data, question=str(question),
                             exclude_paragraph_id_list=exclude_paragraph_id_list)
 
