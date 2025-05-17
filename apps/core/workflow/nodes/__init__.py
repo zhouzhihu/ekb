@@ -15,12 +15,12 @@ from .question_node import *
 from .condition_node import *
 from .function_node import *
 from .document_extract_node import *
-from .database_node import *
+from .sql_agent_node import *
 
 node_list = [BaseStartStepNode, BaseReplyNode, BaseSearchDatasetNode,
              BaseChatNode, BaseQuestionNode, BaseConditionNode,
              BaseFunctionNodeNode, BaseHttpRequestNodeNode, BaseDocumentExtractNode,
-             BaseDatabaseNode]
+             BaseSqlAgentNode]
 
 def get_node(node_type):
     find_list = [node for node in node_list if node.type == node_type]
