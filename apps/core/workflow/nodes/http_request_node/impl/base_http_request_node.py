@@ -31,6 +31,12 @@ def write_context(step_variable: dict, global_variable: dict, node, workflow):
 
 class BaseHttpRequestNodeNode(IHttpRequestNode):
 
+    def save_context(self, details, workflow_manage):
+        self.context['result'] = details.get('result')
+        self.context['status_code'] = details.get('status_code')
+        if self.node_params.get('is_result', False):
+            self.answer_text = str(details.get('result'))
+
     @staticmethod
     def _get_request_timeout(node_data: HttpRequestNodeData) -> HttpRequestNodeTimeout:
         timeout = node_data.timeout

@@ -38,6 +38,7 @@ def _write_context(node_variable: dict, workflow_variable: dict, node: INode, wo
     node.context['question'] = node_variable['question']
     node.context['run_time'] = time.time() - node.context['start_time']
     node.context['reasoning_content'] = reasoning_content
+    print(f"answer: {answer}")
     if workflow.is_result(node, NodeResult(node_variable, workflow_variable)):
         node.answer_text = answer
 
@@ -100,6 +101,13 @@ def get_message(chat_record, dialogue_type, runtime_node_id):
         chat_record)
 
 class BaseSqlAgentNode(ISqlAgentNode):
+
+    def save_context(self, details, workflow_manage):
+        self.context['answer'] = details.get('answer')
+        self.context['question'] = details.get('question')
+        self.context['reasoning_content'] = details.get('reasoning_content')
+        if self.node_params.get('is_result', False):
+            self.answer_text = details.get('answer')
 
     def execute(self, node_data: DatabaseNodeData, history_chat_record, stream, chat_id, **kwargs) -> NodeResult:
         if node_data.dialogue_type is None:

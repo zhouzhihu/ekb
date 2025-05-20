@@ -20,6 +20,8 @@ from extensions.ext_storage import storage
 splitter = '\n`-----------------------------------`\n'
 
 class BaseDocumentExtractNode(IDocumentExtractNode):
+    def save_context(self, details, workflow_manage):
+        self.context['content'] = details.get('content')
 
     def execute(self, document, **kwargs) -> NodeResult:
         if document is None or not isinstance(document, list):

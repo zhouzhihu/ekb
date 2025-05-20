@@ -143,6 +143,10 @@ class INode:
     type: None
     view_type = 'many_view'
 
+    @abstractmethod
+    def save_context(self, details, workflow_manage):
+        pass
+
     def get_answer_list(self) -> List[Answer] | None:
         if self.answer_text is None:
             return None

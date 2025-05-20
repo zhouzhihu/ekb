@@ -123,6 +123,14 @@ def get_message(chat_record, dialogue_type, runtime_node_id):
         chat_record)
 
 class BaseChatNode(IChatNode):
+
+    def save_context(self, details, workflow_manage):
+        self.context['answer'] = details.get('answer')
+        self.context['question'] = details.get('question')
+        self.context['reasoning_content'] = details.get('reasoning_content')
+        if self.node_params.get('is_result', False):
+            self.answer_text = details.get('answer')
+
     def execute(self, model_id, system, prompt, dialogue_number, history_chat_record, stream, chat_id, chat_record_id,
                 model_params_setting=None,
                 dialogue_type=None,
