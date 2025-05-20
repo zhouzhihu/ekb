@@ -581,7 +581,7 @@ class WorkflowManage:
             '\n\n'.join([a.get('content') for a in answer]) for answer in
             answer_text_list)
         answer_list = reduce(lambda pre, _n: [*pre, *_n], answer_text_list, [])
-        # self.work_flow_post_handler.handler(self.params['chat_id'], self.params['chat_record_id'], self)
+        self.work_flow_post_handler.handler(self.params['chat_id'], self.params['chat_record_id'], self)
         return self.base_to_response.to_block_response(self.params['chat_id'],
                                                        self.params['chat_record_id'], answer_text, True
                                                        , message_tokens, answer_tokens,
@@ -761,7 +761,7 @@ class WorkflowManage:
                                   'message_tokens' in row and row.get('message_tokens') is not None])
             answer_tokens = sum([row.get('answer_tokens') for row in details.values() if
                                  'answer_tokens' in row and row.get('answer_tokens') is not None])
-            # self.work_flow_post_handler.handler(self.params['chat_id'], self.params['chat_record_id'], self)
+            self.work_flow_post_handler.handler(self.params['chat_id'], self.params['chat_record_id'], self)
             yield self.base_to_response.to_stream_chunk_response(self.params['chat_id'],
                                                                  self.params['chat_record_id'],
                                                                  '',
