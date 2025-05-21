@@ -44,7 +44,9 @@ class BaseStartStepNode(IStarNode):
         self.status = details.get('status')
         self.err_message = details.get('err_message')
         for key, value in workflow_variable.items():
-            workflow_manage.context[key] = value
+            self.workflow_manage.context_manager.context[key] = value
+        for item in details.get('global_fields', []):
+            self.workflow_manage.context_manager.context[item.get('key')] = item.get('value')
 
     def get_node_params_serializer_class(self) -> Type[serializers.Serializer]:
         pass
