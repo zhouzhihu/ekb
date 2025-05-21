@@ -102,7 +102,7 @@ def get_message(chat_record, dialogue_type, runtime_node_id):
 
 class BaseSqlAgentNode(ISqlAgentNode):
 
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['answer'] = details.get('answer')
         self.context['question'] = details.get('question')
         self.context['reasoning_content'] = details.get('reasoning_content')

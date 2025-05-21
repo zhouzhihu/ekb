@@ -20,7 +20,7 @@ from extensions.ext_storage import storage
 splitter = '\n`-----------------------------------`\n'
 
 class BaseDocumentExtractNode(IDocumentExtractNode):
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['content'] = details.get('content')
 
     def execute(self, document, **kwargs) -> NodeResult:

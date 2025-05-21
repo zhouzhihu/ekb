@@ -14,7 +14,7 @@ from core.workflow.nodes.condition_node.i_condition_node import IConditionNode
 
 
 class BaseConditionNode(IConditionNode):
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['branch_id'] = details.get('branch_id')
         self.context['branch_name'] = details.get('branch_name')
 

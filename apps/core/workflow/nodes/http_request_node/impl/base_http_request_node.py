@@ -31,7 +31,7 @@ def write_context(step_variable: dict, global_variable: dict, node, workflow):
 
 class BaseHttpRequestNodeNode(IHttpRequestNode):
 
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['result'] = details.get('result')
         self.context['status_code'] = details.get('status_code')
         if self.node_params.get('is_result', False):

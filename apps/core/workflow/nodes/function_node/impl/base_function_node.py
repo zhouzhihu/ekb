@@ -76,7 +76,7 @@ def convert_value(name: str, value, _type, is_required, source, node):
 
 class BaseFunctionNodeNode(IFunctionNode):
 
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['result'] = details.get('result')
         if self.node_params.get('is_result', False):
             self.answer_text = str(details.get('result'))

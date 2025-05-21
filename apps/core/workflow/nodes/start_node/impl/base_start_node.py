@@ -31,7 +31,7 @@ def get_global_variable(node):
 
 class BaseStartStepNode(IStarNode):
 
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         base_node = self.workflow_manage.flow.get_base_node()
         default_global_variable = get_default_global_variable(base_node.properties.get('input_field_list', []))
         workflow_variable = {**default_global_variable, **get_global_variable(self)}
@@ -44,9 +44,9 @@ class BaseStartStepNode(IStarNode):
         self.status = details.get('status')
         self.err_message = details.get('err_message')
         for key, value in workflow_variable.items():
-            self.workflow_manage.context_manager.context[key] = value
+            workflow_manage_context.context[key] = value
         for item in details.get('global_fields', []):
-            self.workflow_manage.context_manager.context[item.get('key')] = item.get('value')
+            workflow_manage_context.context[item.get('key')] = item.get('value')
 
     def get_node_params_serializer_class(self) -> Type[serializers.Serializer]:
         pass

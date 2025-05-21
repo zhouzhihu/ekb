@@ -27,7 +27,7 @@ def get_none_result(question):
 
 class BaseSearchDatasetNode(ISearchDatasetStepNode):
 
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         result = details.get('paragraph_list', [])
         dataset_setting = self.node_params_serializer.data.get('dataset_setting')
         directly_return = '\n'.join(

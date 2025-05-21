@@ -66,7 +66,7 @@ def write_context(node_variable: Dict, workflow_variable: Dict, node: INode, wor
     _write_context(node_variable, workflow_variable, node, workflow, answer)
 
 class BaseQuestionNode(IQuestionNode):
-    def save_context(self, details, workflow_manage):
+    def save_context(self, details, workflow_manage_context):
         self.context['run_time'] = details.get('run_time')
         self.context['question'] = details.get('question')
         self.context['answer'] = details.get('answer')
