@@ -6,8 +6,16 @@
     @date：2025/3/16 星期日 22:52 
     @desc:
 """
+from django.db.models import QuerySet
+from django.utils.translation import gettext_lazy as _
+
+from application.models.api_key_model import ApplicationAccessToken
+from core.auth.authentication_constants import Auth, RoleConstants, Group, Permission, Operate
 from core.auth.authentication_type import AuthenticationType
 from core.auth.handle.auth_base_handle import AuthBaseHandler
+from core.exception.exceptions import EkbAuthenticationFailed, EkbChatException
+from core.utils.common import password_encrypt
+
 
 class PublicAccessToken(AuthBaseHandler):
     def support(self, request, token: str, get_token_details):
@@ -20,5 +28,40 @@ class PublicAccessToken(AuthBaseHandler):
                 token_details.get('type') == AuthenticationType.APPLICATION_ACCESS_TOKEN.value)
 
     def handle(self, request, token: str, get_token_details):
-        # TODO
-        pass
+        auth_details = get_token_details()
+        application_access_token = QuerySet(ApplicationAccessToken).filter(
+            application_id=auth_details.get('application_id')).first()
+        # if request.path != '/api/application/profile':
+        #     application_setting_model = DBModelManage.get_model('application_setting')
+        #     xpack_cache = DBModelManage.get_model('xpack_cache')
+        #     X_PACK_LICENSE_IS_VALID = False if xpack_cache is None else xpack_cache.get('XPACK_LICENSE_IS_VALID', False)
+        #     if application_setting_model is not None and X_PACK_LICENSE_IS_VALID:
+        #         application_setting = QuerySet(application_setting_model).filter(application_id=str(
+        #             application_access_token.application_id)).first()
+        #         if application_setting.authentication:
+        #             authentication = auth_details.get('authentication', {})
+        #             if authentication is None:
+        #                 authentication = {}
+        #             if application_setting.authentication_value.get('type') != authentication.get(
+        #                     'type') or password_encrypt(
+        #                 application_setting.authentication_value.get('value')) != authentication.get('value'):
+        #                 raise EkbChatException(1002, _('Authentication information is incorrect'))
+        if application_access_token is None:
+            raise EkbAuthenticationFailed(1002, _('Authentication information is incorrect'))
+        if not application_access_token.is_active:
+            raise EkbAuthenticationFailed(1002, _('Authentication information is incorrect'))
+        if not application_access_token.access_token == auth_details.get('access_token'):
+            raise EkbAuthenticationFailed(1002, _('Authentication information is incorrect'))
+
+        return application_access_token.application.user, Auth(
+            role_list=[RoleConstants.APPLICATION_ACCESS_TOKEN],
+            permission_list=[
+                Permission(group=Group.APPLICATION,
+                           operate=Operate.USE,
+                           dynamic_tag=str(
+                               application_access_token.application_id))],
+            application_id=application_access_token.application_id,
+            client_id=auth_details.get('client_id'),
+            client_type=AuthenticationType.APPLICATION_ACCESS_TOKEN.value,
+            current_role=RoleConstants.APPLICATION_ACCESS_TOKEN
+        )
