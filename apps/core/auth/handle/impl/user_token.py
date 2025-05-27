@@ -15,7 +15,7 @@ from core.auth.authentication_constants import RoleConstants, get_permission_lis
 from core.auth.authentication_type import AuthenticationType
 from core.auth.handle.auth_base_handle import AuthBaseHandler
 from core.exception.exceptions import EkbAuthenticationFailed
-from users.models.user import User
+from users.models.user import User, get_user_dynamics_permission
 
 token_cache = cache.caches['token_cache']
 
@@ -37,8 +37,7 @@ class UserToken(AuthBaseHandler):
         rule = RoleConstants[user.role]
         permission_list = get_permission_list_by_role(RoleConstants[user.role])
         # 获取用户的应用和知识库的权限
-        # TODO
-        # permission_list += get_user_dynamics_permission(str(user.id))
+        permission_list += get_user_dynamics_permission(str(user.id))
         return user, Auth(role_list=[rule],
                           permission_list=permission_list,
                           client_id=str(user.id),
