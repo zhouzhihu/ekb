@@ -38,7 +38,6 @@ def _write_context(node_variable: dict, workflow_variable: dict, node: INode, wo
     node.context['question'] = node_variable['question']
     node.context['run_time'] = time.time() - node.context['start_time']
     node.context['reasoning_content'] = reasoning_content
-    print(f"answer: {answer}")
     if workflow.is_result(node, NodeResult(node_variable, workflow_variable)):
         node.answer_text = answer
 
@@ -54,11 +53,11 @@ def write_context_stream(node_variable: dict, workflow_variable: dict, node: INo
     answer = ''
     reasoning_content = ''
     model_setting = node.context.get('model_setting',
-                                     {'reasoning_content_enable': False, 'reasoning_content_end': '</think>',
+                                     {'reasoning_content_enable': True, 'reasoning_content_end': '</think>',
                                       'reasoning_content_start': '<think>'})
     reasoning = Reasoning(model_setting.get('reasoning_content_start', '<think>'),
                           model_setting.get('reasoning_content_end', '</think>'))
-    response_reasoning_content = False
+    response_reasoning_content = True
 
     for chunk in response:
         reasoning_chunk = reasoning.get_reasoning_content(chunk)
@@ -134,21 +133,26 @@ class BaseSqlAgentNode(ISqlAgentNode):
             **node_data.model_params_setting
         )
 
+        field_value = self.workflow_manage.context_manager.get_reference_field("start-node", ["other"])
+        include_tables: list[str] = []
+        for v in field_value:
+            include_tables.append(v)
+
         # 获取包含的表名
-        include_tables: list[str] = None
-        if node_data.table_names_to_use is not None:
-            if (isinstance(node_data.table_names_to_use, list)
-                    and all(isinstance(item, str) for item in node_data.table_names_to_use)):
-                include_tables = node_data.table_names_to_use
-            if (
-                    isinstance(node_data.table_names_to_use, list)
-                    and all(
-                isinstance(sub_list, list)
-                and all(isinstance(item, str) for item in sub_list)
-                for sub_list in node_data.table_names_to_use
-            )
-            ):
-                include_tables.append(self.get_reference_content(fields) for fields in node_data.table_names_to_use)
+        # include_tables: list[str] = None
+        # if node_data.table_names_to_use is not None:
+        #     if (isinstance(node_data.table_names_to_use, list)
+        #             and all(isinstance(item, str) for item in node_data.table_names_to_use)):
+        #         include_tables = node_data.table_names_to_use
+        #     if (
+        #             isinstance(node_data.table_names_to_use, list)
+        #             and all(
+        #         isinstance(sub_list, list)
+        #         and all(isinstance(item, str) for item in sub_list)
+        #         for sub_list in node_data.table_names_to_use
+        #     )
+        #     ):
+        #         include_tables.append(self.get_reference_content(fields) for fields in node_data.table_names_to_use)
 
         # 获取数据库
         db = SQLDatabase.from_uri(
@@ -178,6 +182,11 @@ class BaseSqlAgentNode(ISqlAgentNode):
 
     @staticmethod
     def get_history_message(history_chat_record, dialogue_number, dialogue_type, runtime_node_id):
+        for msg in history_chat_record:
+            print(f"msg: {msg}")
+        print(f"dialogue_number: {dialogue_number}")
+        print(f"dialogue_type: {dialogue_type}")
+        print(f"runtime_node_id: {runtime_node_id}")
         start_index = len(history_chat_record) - dialogue_number
         history_message = reduce(lambda x, y: [*x, *y], [
             get_message(history_chat_record[index], dialogue_type, runtime_node_id)

@@ -56,13 +56,17 @@ python-dotenv = "1.0.1"
 pypdfium2 = "~4.30.0"
 pandas = { version = "~2.2.2", extras = ["performance", "excel", "output-formatting"] }
 pandoc = "~2.4"
+pymysql="~1.1.1"
+pymssql="~2.3.2"
 blinker = ">=1.9"
 redis = { version = "~5.0.3", extras = ["hiredis"] }
 readabilipy = "0.2.0"
+records = { version = "^0.6.0", extras = ["all"] }
 torch = "2.6.0"
 tiktoken = "~0.8.0"
 unstructured = { version = "~0.16.1", extras = ["docx", "epub", "md", "msg", "ppt", "pptx"] }
 xinference-client = "1.4.1"
+webvtt-py="~0.5.1"
 
 ############################################################
 # [ Storage ] dependency group

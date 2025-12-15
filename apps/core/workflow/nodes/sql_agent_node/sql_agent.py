@@ -12,9 +12,22 @@ from typing import Literal
 from langchain_community.agent_toolkits import SQLDatabaseToolkit
 from langchain_community.utilities import SQLDatabase
 from langchain_core.language_models import BaseLanguageModel
-from langchain_core.messages import AIMessage, AIMessageChunk, SystemMessage, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, SystemMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
+
+tool_message_template = """
+<details>
+    <summary>
+        <strong>Called Tool: <em>%s</em></strong>
+    </summary>
+
+```text
+%s
+```
+</details>
+
+"""
 
 class SqlAgent:
     def __init__(self, db: SQLDatabase, llm: BaseLanguageModel):
@@ -36,6 +49,20 @@ class SqlAgent:
                 only ask for the relevant columns given the question.
 
                 DO NOT make any DML statements (INSERT, UPDATE, DELETE, DROP etc.) to the database.
+                表结构说明如下：
+                -- field1：所属应用系统
+                -- field2：服务器名称
+                -- field3：服务器唯一标识
+                -- field4：服务器主机名
+                -- field5：服务器IP地址
+                -- field6：CPU型号及核心数
+                -- field7：内存大小（GB）
+                -- field8：磁盘类型及容量
+                -- field9：操作系统及版本
+                -- field10：运行状态（在线/维护/下线）
+                -- field11：服务器在机架中的位置
+                -- field12：服务器购买日期
+                -- field13：保修到期日期
                 """.format(
             dialect=db.dialect,
             top_k=5,
@@ -92,6 +119,10 @@ class SqlAgent:
         agent = self.build()
         response = agent.astream({"messages": message_list}, stream_mode='messages')
         async for chunk in response:
+            if isinstance(chunk[0], ToolMessage):
+                content = tool_message_template % (chunk[0].name, chunk[0].content)
+                chunk[0].content = content
+                yield chunk[0]
             if isinstance(chunk[0], AIMessageChunk):
                 yield chunk[0]
 
@@ -127,7 +158,7 @@ class SqlAgent:
         list_tables_tool = next(tool for tool in self.tools if tool.name == "sql_db_list_tables")
         tool_message = list_tables_tool.invoke(tool_call)
         response = AIMessage(f"Available tables: {tool_message.content}")
-
+        print(f"list_tables response: {response}")
         return {"messages": [tool_call_message, tool_message, response]}
 
 
@@ -137,6 +168,7 @@ class SqlAgent:
         # as well as `tool_choice=<string name of tool>`.
         llm_with_tools = self.llm.bind_tools([self.get_schema_tool], tool_choice="any")
         response = llm_with_tools.invoke(state["messages"])
+        print(f"call_get_schema response: {response}")
         return {"messages": [response]}
 
 
@@ -146,6 +178,7 @@ class SqlAgent:
         # respond naturally when it obtains the solution.
         llm_with_tools = self.llm.bind_tools([self.run_query_tool])
         response = llm_with_tools.invoke([system_message] + state["messages"])
+        print(f"generate_query response: {response}")
         return {"messages": [response]}
 
     def check_query(self, state: MessagesState):

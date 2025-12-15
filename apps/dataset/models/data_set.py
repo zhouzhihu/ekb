@@ -6,6 +6,12 @@
     @date：2025/4/1 星期二 18:36 
     @desc:
 """
+import base64
+import hashlib
+import hmac
+import os
+import re
+import time
 import json
 import logging
 import uuid
@@ -17,7 +23,10 @@ from django.db import models
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 
+from configs import ekb_config
 from core.db.db_util import select_one
+from core.rag.models.rule_entities import Rule
+from core.rag.retrieval.retrieval_methods import RetrievalMethod
 from core.web.mixins.model_mixin import ModelMixin
 from extensions.ext_storage import storage
 from setting.models.model import Model
@@ -104,10 +113,6 @@ class DocumentDocForm(models.TextChoices):
     parent_child_index = 'hierarchical_model', '层次模式'
 
 
-def default_model():
-    return uuid.UUID('42f63a3d-427e-11ef-b3ec-a8a1595801ab')
-
-
 def default_status_meta():
     return {"state_time": {}}
 
@@ -120,13 +125,12 @@ class Dataset(ModelMixin):
     name = models.CharField(max_length=150, verbose_name="数据集名称")
     desc = models.CharField(max_length=256, verbose_name="数据库描述")
     user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="所属用户")
-    type = models.CharField(verbose_name='类型', max_length=1, choices=Type.choices,
-                            default=Type.base)
-    embedding_mode = models.ForeignKey(Model, on_delete=models.DO_NOTHING, verbose_name="向量模型",
-                                       default=default_model)
+    type = models.CharField(verbose_name='类型', max_length=1, choices=Type.choices, default=Type.base)
+    embedding_mode = models.ForeignKey(Model, on_delete=models.DO_NOTHING, verbose_name="向量模型")
     meta = models.JSONField(verbose_name="元数据", default=dict)
 
     index_struct = models.TextField(verbose_name="向量索引存储结构")
+    retrieval_model = models.JSONField(verbose_name="检索JSON配置")
 
     class Meta:
         db_table = "dataset"
@@ -139,6 +143,13 @@ class Dataset(ModelMixin):
         if dataset_keyword_table:
             return dataset_keyword_table
 
+        return None
+
+    @property
+    def doc_form(self):
+        document = Document.objects.filter(dataset_id=self.id).first()
+        if document:
+            return document.doc_form
         return None
 
     @property
@@ -222,6 +233,18 @@ class DatasetProcessRule(ModelMixin):
         except JSONDecodeError:
             return None
 
+class DatasetQuery(ModelMixin):
+    id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    content = models.TextField(verbose_name="查询内容")
+    source = models.CharField(max_length=255, verbose_name="查询源")
+    source_app_id = models.UUIDField(max_length=128, verbose_name="查询源ID")
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="所属用户")
+    user_from = models.CharField(max_length=255, verbose_name="来源")
+
+    class Meta:
+        db_table = "dataset_queries"
+
 class Document(ModelMixin):
     """
     文档表
@@ -273,6 +296,9 @@ class Document(ModelMixin):
 
     indexing_status = models.CharField(max_length=255, verbose_name="索引状态", default="waiting")
     doc_form = models.CharField(max_length=255, verbose_name="文档类型", choices=DocumentDocForm.choices, default=DocumentDocForm.paragraph_index)
+    doc_language = models.CharField(max_length=255, verbose_name="文档语言", null=True)
+    disabled_at = models.DateTimeField(verbose_name="禁用时间", null=True)
+    disabled_user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="禁用用户", null=True)
 
     class Meta:
         db_table = "document"
@@ -364,6 +390,8 @@ class Paragraph(ModelMixin):
     index_node_id = models.CharField(max_length=255, verbose_name="节点ID")
     index_node_hash = models.CharField(max_length=255, verbose_name="节点Hash")
 
+    disabled_at = models.DateTimeField(verbose_name="禁用时间", null=True)
+    disabled_user = models.ForeignKey(User, on_delete=models.DO_NOTHING, verbose_name="禁用用户", null=True)
     indexing_at = models.DateTimeField(verbose_name="索引时间", null=True)
     completed_at = models.DateTimeField(verbose_name="完成时间", null=True)
     error = models.TextField(verbose_name="错误信息")
@@ -372,6 +400,94 @@ class Paragraph(ModelMixin):
     class Meta:
         db_table = "paragraph"
 
+    def get_sign_content(self):
+        signed_urls = []
+        text = self.content
+
+        # For data before v0.10.0
+        pattern = r"/files/([a-f0-9\-]+)/image-preview"
+        matches = re.finditer(pattern, text)
+        for match in matches:
+            upload_file_id = match.group(1)
+            nonce = os.urandom(16).hex()
+            timestamp = str(int(time.time()))
+            data_to_sign = f"image-preview|{upload_file_id}|{timestamp}|{nonce}"
+            secret_key = ekb_config.SECRET_KEY.encode() if ekb_config.SECRET_KEY else b""
+            sign = hmac.new(secret_key, data_to_sign.encode(), hashlib.sha256).digest()
+            encoded_sign = base64.urlsafe_b64encode(sign).decode()
+
+            params = f"timestamp={timestamp}&nonce={nonce}&sign={encoded_sign}"
+            signed_url = f"{match.group(0)}?{params}"
+            signed_urls.append((match.start(), match.end(), signed_url))
+
+        # For data after v0.10.0
+        pattern = r"/files/([a-f0-9\-]+)/file-preview"
+        matches = re.finditer(pattern, text)
+        for match in matches:
+            upload_file_id = match.group(1)
+            nonce = os.urandom(16).hex()
+            timestamp = str(int(time.time()))
+            data_to_sign = f"file-preview|{upload_file_id}|{timestamp}|{nonce}"
+            secret_key = ekb_config.SECRET_KEY.encode() if ekb_config.SECRET_KEY else b""
+            sign = hmac.new(secret_key, data_to_sign.encode(), hashlib.sha256).digest()
+            encoded_sign = base64.urlsafe_b64encode(sign).decode()
+
+            params = f"timestamp={timestamp}&nonce={nonce}&sign={encoded_sign}"
+            signed_url = f"{match.group(0)}?{params}"
+            signed_urls.append((match.start(), match.end(), signed_url))
+
+        # Reconstruct the text with signed URLs
+        offset = 0
+        for start, end, signed_url in signed_urls:
+            text = text[: start + offset] + signed_url + text[end + offset :]
+            offset += len(signed_url) - (end - start)
+
+        return text
+
+    @property
+    def belong_dataset(self):
+        return Dataset.objects.filter(id=self.dataset_id).first()
+
+    @property
+    def belong_document(self):
+        return Document.objects.filter(id=self.document_id).first()
+
+    def get_child_chunks(self):
+        process_rule = self.belong_document.dataset_process_rule_object
+        if process_rule.mode == "hierarchical":
+            rules = Rule(**process_rule.rules_dict)
+            if rules.parent_mode:
+                child_chunks = (
+                    ParagraphChild.objects
+                    .filter(segment_id=self.id)
+                    .order_by("position")
+                    .all()
+                )
+                return child_chunks or []
+            else:
+                return []
+        else:
+            return []
+
+
+class ParagraphChild(ModelMixin):
+    id = models.UUIDField(primary_key=True, max_length=128, default=uuid.uuid1, editable=False, verbose_name="主键id")
+    document = models.ForeignKey(Document, on_delete=models.DO_NOTHING, db_constraint=False)
+    dataset = models.ForeignKey(Dataset, on_delete=models.DO_NOTHING)
+    paragraph = models.ForeignKey(Paragraph, on_delete=models.DO_NOTHING, db_constraint=False)
+    position = models.IntegerField(verbose_name="位置", default=0)
+    content = models.CharField(max_length=102400, verbose_name="段落内容")
+    word_count = models.IntegerField(verbose_name="字符数", default=0)
+    # indexing fields
+    index_node_id = models.CharField(max_length=255, verbose_name="节点ID")
+    index_node_hash = models.CharField(max_length=255, verbose_name="节点Hash")
+    type = models.CharField(max_length=255)
+    indexing_at = models.DateTimeField(verbose_name="索引时间", null=True)
+    completed_at = models.DateTimeField(verbose_name="完成时间", null=True)
+    error = models.TextField(verbose_name="错误信息")
+
+    class Meta:
+        db_table = "paragraph_child"
 
 class Problem(ModelMixin):
     """

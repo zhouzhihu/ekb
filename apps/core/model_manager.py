@@ -9,12 +9,13 @@
 import json
 from typing import Dict, Any, Optional, List, Sequence, cast, Union, Iterator
 
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils.translation import gettext as _
 from langchain_core.documents import Document
 from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import BaseMessage, BaseMessageChunk
 from langchain_core.runnables import RunnableConfig
+from django.db import connection
 
 from core.exception.exceptions import EkbApiException
 from core.models_provider.__base.large_language_model import LargeLanguageModel
@@ -147,13 +148,35 @@ class ModelInstance:
         self.model = cast(TTSModel, self.model)
         return self.model.text_to_speech(text)
 
+    def get_model_schema(self):
+        # TODO 待实现获取模型配置信息
+        pass
 
 class ModelManager:
+
+    @staticmethod
+    def get_model_by_id(model_id, user_id) -> Optional[Model]:
+        model = QuerySet(Model).filter(id=model_id).first()
+        # 手动关闭数据库连接
+        connection.close()
+        if model is None:
+            raise EkbApiException(_('Model does not exist'))
+        if model.permission_type == 'PRIVATE' and str(model.user_id) != str(user_id):
+            raise EkbApiException(_('No permission to use this model') + f"{model.name}")
+        return model
 
     def get_user_model(self, user_id: str) -> list[Model]:
         return list(Model.objects.filter(
             (Q(user_id=user_id) | (Q(permission_type='PUBLIC') & ~Q(user_id=user_id))) &
             Q(status='SUCCESS')))
+
+    def get_model_instance_by_model_user_id(self, model_id: str, user_id: str, **kwargs) -> ModelInstance:
+        model = self.get_model_by_id(model_id, user_id)
+        model_instance = get_model_instance(model.provider, model.model_type, model.model_name, json.loads(
+            rsa_long_decrypt(model.credential)), **kwargs)
+        return ModelInstance(provider=model.provider, model_type=model.model_type, model_name=model.name,
+                             credential=json.loads(
+                                 rsa_long_decrypt(model.credential)), model=model_instance)
 
     def get_model_instance(self, user_id: str, model_type: str, model_name: str = None, provider: str = None, **kwargs) -> ModelInstance:
         user_model_list =self.get_user_model(user_id)

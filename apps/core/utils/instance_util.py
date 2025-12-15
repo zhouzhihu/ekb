@@ -7,6 +7,7 @@
     @desc:
 """
 from importlib import import_module
+from django.conf import settings
 
 def new_instance_by_class_path(class_path: str):
     parts = class_path.rpartition('.')
@@ -15,3 +16,18 @@ def new_instance_by_class_path(class_path: str):
     module = import_module(package_path)
     handler_class = getattr(module, class_name)
     return handler_class()
+
+class DBModelManage:
+    model_dict = {}
+
+    @staticmethod
+    def get_model(model_name):
+        return DBModelManage.model_dict.get(model_name)
+
+    @staticmethod
+    def init():
+        handles = [new_instance_by_class_path(class_path) for class_path in
+                   (settings.MODEL_HANDLES if hasattr(settings, 'MODEL_HANDLES') else [])]
+        for h in handles:
+            model_dict = h.get_model_dict()
+            DBModelManage.model_dict = {**DBModelManage.model_dict, **model_dict}
